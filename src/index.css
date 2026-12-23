@@ -183,12 +183,105 @@ body {
   animation: shimmerSweep 2.4s ease-in-out infinite;
 }
 
+/* Islamic Calendar smooth animations (compositor-only) */
+@keyframes calCardEnter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes calSlideNext {
+  0% { opacity: 0; transform: translateX(22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes calSlidePrev {
+  0% { opacity: 0; transform: translateX(-22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes calDayPop {
+  0% { opacity: 0; transform: scale(0.75); }
+  70% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes calTodayPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 107, 27, 0.42); }
+  50% { transform: scale(1.05); box-shadow: 0 0 0 7px rgba(0, 107, 27, 0); }
+}
+
+@keyframes calMoonFloat {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-2.5px) rotate(6deg); }
+}
+
+@keyframes calInfoReveal {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.anim-cal-card {
+  animation: calCardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-cal-slide-next {
+  animation: calSlideNext 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-cal-slide-prev {
+  animation: calSlidePrev 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.anim-cal-day {
+  animation: calDayPop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-cal-today {
+  animation: calTodayPulse 2.4s ease-in-out infinite;
+}
+
+.anim-cal-moon {
+  animation: calMoonFloat 3.2s ease-in-out infinite;
+}
+
+.anim-cal-info {
+  animation: calInfoReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Gentle ambient animations for the open Quran on the rehal */
+@keyframes quranFloatGentle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes quranHaloGlow {
+  0%, 100% { opacity: 0.32; transform: scale(0.95); }
+  50% { opacity: 0.62; transform: scale(1.06); }
+}
+
+.anim-quran-float {
+  animation: quranFloatGentle 4.2s ease-in-out infinite;
+}
+
+.anim-quran-glow {
+  animation: quranHaloGlow 4.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-spin-slow,
   .anim-spin-reverse,
   .anim-float-logo,
   .anim-glow-pulse,
-  .anim-shimmer {
+  .anim-shimmer,
+  .anim-cal-card,
+  .anim-cal-slide-next,
+  .anim-cal-slide-prev,
+  .anim-cal-day,
+  .anim-cal-today,
+  .anim-cal-moon,
+  .anim-cal-info,
+  .anim-quran-float,
+  .anim-quran-glow {
     animation: none;
   }
 }

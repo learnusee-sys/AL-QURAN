@@ -15,6 +15,7 @@ import { AppSettings, AppView, CityLocation, ReadingProgress } from '../types';
 import { Translations } from '../i18n';
 import { computePrayerTimes, getArabicDayName, getNextPrayer } from '../utils/prayerTimes';
 import { IslamicCalendarCard } from './IslamicCalendarCard';
+import { AnimatedQuranRehal } from './AnimatedQuranRehal';
 
 interface HomeViewProps {
   onNavigate: (view: AppView) => void;
@@ -177,7 +178,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               {/* Left side (RTL end): Prophet's Mosque Green Dome */}
-              <div className="shrink-0 w-32 sm:w-44 -mb-2 pointer-events-none select-none">
+              <div className="shrink-0 w-32 sm:w-44 mb-0 pointer-events-none select-none">
                 <img
                   src="/assets/mosque-dome.png"
                   alt="المسجد النبوي الشريف"
@@ -186,18 +187,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </div>
 
-            {/* Hero Focal Card: Emerald Rounded Block with Open Quran on Wooden Rehal */}
+            {/* Hero Focal Card: Emerald Rounded Block with Animated Open Quran on Wooden Rehal */}
             <button
               onClick={() => onNavigate('surahs')}
-              className="group relative mt-14 sm:mt-16 w-full text-center rounded-[28px] hero-emerald-card pt-28 sm:pt-36 pb-6 px-6 shadow-[0_18px_40px_rgba(0,87,26,0.28)] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#006B1B]/40"
+              className="group relative mt-20 sm:mt-24 w-full text-center rounded-[28px] hero-emerald-card pt-32 sm:pt-40 pb-6 px-6 shadow-[0_18px_40px_rgba(0,87,26,0.28)] transition-transform duration-200 hover:scale-[1.01] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#006B1B]/40"
             >
-              {/* Floating Open Quran on Carved Wooden Rehal Stand */}
-              <div className="pointer-events-none absolute -top-20 sm:-top-24 left-1/2 -translate-x-1/2 w-[250px] sm:w-[320px] transition-transform duration-300 group-hover:-translate-y-1.5">
-                <img
-                  src="/assets/quran-rehal.png"
-                  alt="المصحف الشريف على حامل خشبي"
-                  className="w-full h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.28)]"
+              {/* Floating Open Quran on Carved Wooden Rehal Stand with 3D Page-Turning Animation */}
+              <div className="pointer-events-none absolute -top-14 sm:-top-16 left-1/2 -translate-x-1/2 w-[228px] sm:w-[276px] transition-transform duration-300 group-hover:-translate-y-1.5">
+                {/* Soft golden-mint ambient light behind the open Mushaf */}
+                <div
+                  className="anim-quran-glow absolute inset-x-6 top-2 bottom-10 rounded-full blur-2xl"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(255,248,214,0.72) 0%, rgba(167,243,208,0.28) 55%, transparent 78%)',
+                  }}
                 />
+
+                <AnimatedQuranRehal />
               </div>
 
               {/* White Circular Calligraphy Logo inside emerald hero card */}

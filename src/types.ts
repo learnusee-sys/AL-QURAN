@@ -85,6 +85,7 @@ export interface ShatibiyyahReciter {
   mode?: 'per-chapter' | 'continuous' | 'excerpt';
   chapterOffset?: number;
   maxChapters?: number;
+  combinedLastTrack?: boolean;
 }
 
 export interface OfflineTrackRecord {

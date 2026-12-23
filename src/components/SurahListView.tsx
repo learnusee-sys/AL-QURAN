@@ -234,65 +234,71 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
           </div>
         )}
 
-        {/* PAGE TAB */}
+        {/* PAGE TAB — Surah calligraphy ALWAYS anchored on the far right side */}
         {tab === 'page' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-2.5 sm:p-4">
             {filteredPages.slice(0, 120).map((p) => (
               <button
                 key={p.page}
+                dir="ltr"
                 onClick={() => onSelectSurah(p.surah)}
-                className="flex items-center justify-between px-4 py-3 sm:rounded-2xl sm:border sm:border-emerald-100 hover:bg-[#f0fdf4] transition"
+                className="flex items-center justify-between gap-2 px-4 py-3 sm:rounded-2xl sm:border sm:border-emerald-100 hover:bg-[#f0fdf4] transition"
               >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#dcfce7] font-latin font-extrabold text-[#006B1B] tabular-nums">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#dcfce7] font-latin font-extrabold text-[#006B1B] tabular-nums">
                     {p.page}
                   </span>
-                  <div className="text-right">
-                    <SurahCalligraphy
-                      surahNumber={p.surah}
-                      label={p.surahInfo?.name}
-                      className="text-[#004d14]"
-                      heightClass="h-7"
-                    />
-                    <p className="text-[11px] font-medium text-slate-500">
+                  <div className="text-left min-w-0">
+                    <p className="font-latin text-xs font-extrabold text-[#006B1B] whitespace-nowrap">
+                      {t.pageWord} {p.page}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">
                       {t.ayahWord} {p.ayah}
                     </p>
                   </div>
                 </div>
-                <span className="font-latin text-xs font-bold text-[#006B1B]">{t.pageWord} {p.page}</span>
+                <SurahCalligraphy
+                  surahNumber={p.surah}
+                  label={p.surahInfo?.name}
+                  className="text-[#004d14] shrink-0"
+                  heightClass="h-8"
+                />
               </button>
             ))}
           </div>
         )}
 
-        {/* HIZB TAB */}
+        {/* HIZB TAB — Surah calligraphy ALWAYS anchored on the right side */}
         {tab === 'hizb' && (
           <div className="divide-y divide-gray-200/80">
             {filteredHizbs.map((h) => (
               <button
                 key={h.number}
+                dir="rtl"
                 onClick={() => onSelectSurah(h.surah)}
-                className="w-full flex items-center justify-between px-5 sm:px-7 py-3.5 hover:bg-[#f2fef6] transition"
+                className="w-full flex items-center justify-between gap-3 px-5 sm:px-7 py-3.5 hover:bg-[#f2fef6] transition"
               >
-                <div className="flex items-center gap-4">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#dcfce7] font-latin text-lg font-extrabold text-[#006B1B] tabular-nums">
-                    {h.number}
-                  </span>
+                <div className="flex items-center gap-3 min-w-0 shrink-0">
+                  <SurahCalligraphy
+                    surahNumber={h.surah}
+                    label={h.surahInfo?.name}
+                    className="text-[#004d14]"
+                    heightClass="h-9 sm:h-11"
+                  />
+                </div>
+                <div className="flex items-center gap-3 min-w-0" dir={t.dir}>
                   <div className={t.dir === 'rtl' ? 'text-right' : 'text-left'}>
-                    <p className="text-base font-extrabold text-[#004d14]">
+                    <p className="text-sm sm:text-base font-extrabold text-[#004d14] truncate">
                       {t.hizbWord} {h.number} · {t.juzWord} {h.juz}
                     </p>
                     <p className="text-xs font-semibold text-slate-500">
                       {t.ayahWord} {h.ayah}
                     </p>
                   </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#dcfce7] font-latin text-base font-extrabold text-[#006B1B] tabular-nums">
+                    {h.number}
+                  </span>
                 </div>
-                <SurahCalligraphy
-                  surahNumber={h.surah}
-                  label={h.surahInfo?.name}
-                  className="text-[#004d14]"
-                  heightClass="h-9 sm:h-11"
-                />
               </button>
             ))}
           </div>

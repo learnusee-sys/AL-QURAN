@@ -25,7 +25,7 @@ import {
   SurahInfo,
 } from '../types';
 import { Translations } from '../i18n';
-import { loadSurahAyahs } from '../utils/quranLoader';
+import { loadSurahAyahs, stripLeadingBasmalah } from '../utils/quranLoader';
 import { isSurahAvailableForReciter } from '../utils/offlineAudio';
 import { renderTajweedText, TAJWEED_LEGEND } from '../utils/tajweedParser';
 import { SurahCalligraphy } from './SurahCalligraphy';
@@ -128,11 +128,9 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   const theme = MUSHAF_THEME_STYLES[settings.mushafTheme] || MUSHAF_THEME_STYLES.cream;
   const fontClass =
-    settings.quranFont === 'amiri'
-      ? 'font-quran-amiri'
-      : settings.quranFont === 'scheherazade'
+    settings.quranFont === 'scheherazade'
       ? 'font-quran-scheherazade'
-      : 'font-quran-kfgqpc';
+      : 'font-quran-amiri';
 
   // Screen Wake Lock while reading Quran
   useEffect(() => {
@@ -183,21 +181,8 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   };
 
   // Cleanly strip leading Basmalah from ayah 1 (except Fatihah & Tawbah)
-  const stripBasmalah = (text: string, isTajweed: boolean) => {
-    if (surahNumber === 1 || surahNumber === 9) return text;
-    if (isTajweed) {
-      const m = text.match(/^.{1,190}?رَّحِيمِ\s*/);
-      if (m && (text.startsWith('بِ') || text.startsWith('['))) {
-        return text.slice(m[0].length).trim() || text;
-      }
-      return text;
-    }
-    return text
-      .replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\s*/, '')
-      .replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ\s*/, '')
-      .replace(/^بسم الله الرحمن الرحيم\s*/, '')
-      .trim();
-  };
+  const stripBasmalah = (text: string, isTajweed: boolean) =>
+    stripLeadingBasmalah(text, surahNumber, isTajweed);
 
   const getLegendLabel = (item: (typeof TAJWEED_LEGEND)[number]) => {
     if (settings.language === 'ar') return item.labelAr;

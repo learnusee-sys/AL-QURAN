@@ -42,86 +42,40 @@ interface ShatibiyyahViewProps {
 const CHAPTERS = shatibiyyahRaw as ShatibiyyahChapter[];
 const RECITERS = shRecitersRaw as ShatibiyyahReciter[];
 
-// Precompute character-length weights so longer verses get proportionally more time
-const VERSE_WEIGHTS_BY_CHAPTER: number[][] = [];
-const CHAPTER_WEIGHT_CUM: number[] = [];
+// Uniform Bahr at-Tawil meter indexing — every bayt of Ash-Shatibiyyah shares identical prosodic meter
+// (verified live against Sheikh Mishary's recording: ~10.9-11.0s per verse across chapters).
 const CHAPTER_STARTS: number[] = [];
-let globalWeightTotal = 0;
 let globalVerseTotal = 0;
 
 for (const ch of CHAPTERS) {
   CHAPTER_STARTS.push(globalVerseTotal);
-  CHAPTER_WEIGHT_CUM.push(globalWeightTotal);
-  const weights: number[] = [];
-  for (const v of ch.verses) {
-    // Clamp weight smoothly between 0.7 and 1.45 around typical line length (~85 chars)
-    const len = (v.a + (v.b || '')).replace(/[\u064B-\u065F\u0670\u0640\s]/g, '').length;
-    const w = Math.max(0.7, Math.min(1.45, len / 48 || 1));
-    weights.push(w);
-    globalWeightTotal += w;
-    globalVerseTotal += 1;
-  }
-  VERSE_WEIGHTS_BY_CHAPTER.push(weights);
+  globalVerseTotal += ch.verses.length;
 }
+
+const CH77_VERSES = CHAPTERS[76]?.verses.length || 26;
+const CH78_VERSES = CHAPTERS[77]?.verses.length || 14;
+const COMBINED_TAIL_TOTAL = CH77_VERSES + CH78_VERSES;
 
 function getReciterMode(rec: ShatibiyyahReciter): 'per-chapter' | 'continuous' | 'excerpt' {
   if (rec.mode) return rec.mode;
   return rec.tracks.length >= 9 ? 'per-chapter' : 'continuous';
 }
 
-function getWeightedVerseIndexInChapter(chIdx: number, frac: number): number {
-  const weights = VERSE_WEIGHTS_BY_CHAPTER[chIdx] || [1];
-  const total = weights.reduce((a, b) => a + b, 0) || 1;
-  const target = Math.max(0, Math.min(0.9999, frac)) * total;
-  let acc = 0;
-  for (let i = 0; i < weights.length; i++) {
-    acc += weights[i];
-    if (target < acc) return i;
-  }
-  return weights.length - 1;
-}
-
-function getWeightedFractionForVerseInChapter(chIdx: number, vIdx: number): number {
-  const weights = VERSE_WEIGHTS_BY_CHAPTER[chIdx] || [1];
-  const total = weights.reduce((a, b) => a + b, 0) || 1;
-  let acc = 0;
-  for (let i = 0; i < Math.min(vIdx, weights.length); i++) {
-    acc += weights[i];
-  }
-  return Math.max(0, Math.min(0.995, acc / total));
-}
-
-function getContinuousTrackWeightSpan(rec: ShatibiyyahReciter, trackIdx: number): { start: number; end: number } {
+function getContinuousTrackSpan(rec: ShatibiyyahReciter, trackIdx: number): { start: number; end: number } {
   const n = Math.max(1, rec.tracks.length);
-  const start = (trackIdx / n) * globalWeightTotal;
-  const end = trackIdx === n - 1 ? globalWeightTotal : ((trackIdx + 1) / n) * globalWeightTotal;
+  const start = (trackIdx / n) * globalVerseTotal;
+  const end = trackIdx === n - 1 ? globalVerseTotal : ((trackIdx + 1) / n) * globalVerseTotal;
   return { start, end: Math.max(start + 1, end) };
 }
 
-function findGlobalVerseByWeight(targetWeight: number): { chIdx: number; verseIdx: number } {
-  const clamped = Math.max(0, Math.min(globalWeightTotal - 0.0001, targetWeight));
+function findGlobalVerseByIndex(globalIdx: number): { chIdx: number; verseIdx: number } {
+  const clamped = Math.max(0, Math.min(globalVerseTotal - 1, Math.floor(globalIdx)));
   for (let chIdx = CHAPTERS.length - 1; chIdx >= 0; chIdx--) {
-    if (clamped >= CHAPTER_WEIGHT_CUM[chIdx]) {
-      const localTarget = clamped - CHAPTER_WEIGHT_CUM[chIdx];
-      const weights = VERSE_WEIGHTS_BY_CHAPTER[chIdx] || [1];
-      let acc = 0;
-      for (let vIdx = 0; vIdx < weights.length; vIdx++) {
-        acc += weights[vIdx];
-        if (localTarget < acc) return { chIdx, verseIdx: vIdx };
-      }
-      return { chIdx, verseIdx: weights.length - 1 };
+    if (clamped >= CHAPTER_STARTS[chIdx]) {
+      return { chIdx, verseIdx: clamped - CHAPTER_STARTS[chIdx] };
     }
   }
   return { chIdx: 0, verseIdx: 0 };
-}
-
-function getVerseGlobalWeight(chIdx: number, vIdx: number): number {
-  let w = CHAPTER_WEIGHT_CUM[chIdx] || 0;
-  const weights = VERSE_WEIGHTS_BY_CHAPTER[chIdx] || [];
-  for (let i = 0; i < Math.min(vIdx, weights.length); i++) {
-    w += weights[i];
-  }
-  return w;
 }
 
 export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
@@ -178,7 +132,9 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
       const offset = rec.chapterOffset ?? 0;
 
       if (mode === 'per-chapter') {
-        const trackIdx = chIdx + offset;
+        const isCombinedTail = Boolean(rec.combinedLastTrack) && (chIdx === 76 || chIdx === 77);
+        const effectiveChIdx = isCombinedTail ? 76 : chIdx;
+        const trackIdx = effectiveChIdx + offset;
         const limit = rec.maxChapters ?? Math.max(0, rec.tracks.length - offset);
         const valid = chIdx < limit && trackIdx >= 0 && trackIdx < rec.tracks.length;
         const filename = rec.tracks[Math.min(Math.max(0, trackIdx), rec.tracks.length - 1)];
@@ -186,9 +142,11 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
           trackIdx,
           available: valid,
           track: {
-            key: `shatibiyyah:${rec.id}:ch:${ch.id}`,
+            key: isCombinedTail
+              ? `shatibiyyah:${rec.id}:ch:77-78`
+              : `shatibiyyah:${rec.id}:ch:${ch.id}`,
             type: 'shatibiyyah',
-            titleAr: ch.title,
+            titleAr: isCombinedTail ? `${CHAPTERS[76].title} + ${CHAPTERS[77].title}` : ch.title,
             subtitleAr: `${t.navShatibiyyah} · ${rec.nameAr}`,
             url: buildShatibiyyahAudioUrl(rec.archiveId, filename),
             chapterId: ch.id,
@@ -216,10 +174,10 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
       }
 
       // Continuous full-matn recording (1 or 4 parts covering all 1,173 verses)
-      const w = CHAPTER_WEIGHT_CUM[chIdx] || 0;
+      const gIdx = CHAPTER_STARTS[chIdx] || 0;
       const trackIdx = Math.min(
         rec.tracks.length - 1,
-        Math.floor((w / globalWeightTotal) * rec.tracks.length)
+        Math.floor((gIdx / globalVerseTotal) * rec.tracks.length)
       );
       const filename = rec.tracks[Math.max(0, trackIdx)];
       return {
@@ -264,6 +222,7 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
     if (!registerAutoAdvance) return;
     registerAutoAdvance(() => {
       if (reciterMode !== 'per-chapter') return;
+      if (selectedReciter.combinedLastTrack && chapterIndex >= 76) return;
       const nextIdx = chapterIndex + 1;
       if (nextIdx < maxChapters) {
         const nextInfo = getTrackInfoForChapter(nextIdx, selectedReciter);
@@ -279,21 +238,25 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
   // Compute exact fraction for tapping a verse inside the current chapter
   const getSeekFractionForVerse = useCallback(
     (chIdx: number, vIdx: number): number => {
+      const chLen = CHAPTERS[chIdx]?.verses.length || 1;
       if (reciterMode === 'per-chapter') {
-        const baseFrac = getWeightedFractionForVerseInChapter(chIdx, vIdx);
-        if (duration > 0 && syncOffsetSec !== 0) {
+        const isCombinedTail = Boolean(selectedReciter.combinedLastTrack) && (chIdx === 76 || chIdx === 77);
+        const baseFrac = isCombinedTail
+          ? ((chIdx === 77 ? CH77_VERSES : 0) + vIdx) / COMBINED_TAIL_TOTAL
+          : vIdx / chLen;
+        if (Number.isFinite(duration) && duration > 0 && syncOffsetSec !== 0) {
           return Math.max(0, Math.min(0.995, (baseFrac * duration - syncOffsetSec) / duration));
         }
-        return baseFrac;
+        return Math.max(0, Math.min(0.995, baseFrac));
       }
       if (reciterMode === 'continuous') {
-        const globalW = getVerseGlobalWeight(chIdx, vIdx);
+        const gIdx = (CHAPTER_STARTS[chIdx] || 0) + vIdx;
         const trIdx = Math.min(
           selectedReciter.tracks.length - 1,
-          Math.floor((globalW / globalWeightTotal) * selectedReciter.tracks.length)
+          Math.floor((gIdx / globalVerseTotal) * selectedReciter.tracks.length)
         );
-        const { start, end } = getContinuousTrackWeightSpan(selectedReciter, trIdx);
-        return Math.max(0, Math.min(0.995, (globalW - start) / Math.max(1, end - start)));
+        const { start, end } = getContinuousTrackSpan(selectedReciter, trIdx);
+        return Math.max(0, Math.min(0.995, (gIdx - start) / Math.max(1, end - start)));
       }
       return 0;
     },
@@ -302,18 +265,33 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
 
   // LIVE VERSE-BY-VERSE TRACING (strictly ONLY for Ash-Shatibiyyah!)
   const tracedPosition = useMemo((): { chIdx: number; verseIdx: number } | null => {
-    if (!autoTraceEnabled || !isThisAudioActive || duration <= 0 || reciterMode === 'excerpt') {
+    if (
+      !autoTraceEnabled ||
+      !isThisAudioActive ||
+      !Number.isFinite(duration) ||
+      duration <= 0 ||
+      reciterMode === 'excerpt'
+    ) {
       return null;
     }
-    const adjustedTime = Math.max(0, Math.min(duration - 0.1, currentTime + syncOffsetSec));
+    const adjustedTime = Math.max(0, Math.min(duration - 0.05, currentTime + syncOffsetSec));
     const progressFrac = Math.max(0, Math.min(0.9999, adjustedTime / duration));
     if (reciterMode === 'per-chapter') {
-      const vIdx = getWeightedVerseIndexInChapter(chapterIndex, progressFrac);
+      const isCombinedTail = Boolean(selectedReciter.combinedLastTrack) && (chapterIndex === 76 || chapterIndex === 77);
+      if (isCombinedTail) {
+        const localGlobal = Math.floor(progressFrac * COMBINED_TAIL_TOTAL);
+        if (localGlobal < CH77_VERSES) {
+          return { chIdx: 76, verseIdx: localGlobal };
+        }
+        return { chIdx: 77, verseIdx: Math.min(CH78_VERSES - 1, localGlobal - CH77_VERSES) };
+      }
+      const chLen = CHAPTERS[chapterIndex]?.verses.length || 1;
+      const vIdx = Math.min(chLen - 1, Math.floor(progressFrac * chLen));
       return { chIdx: chapterIndex, verseIdx: vIdx };
     }
-    const { start, end } = getContinuousTrackWeightSpan(selectedReciter, currentTrackIdx);
-    const targetWeight = start + progressFrac * (end - start);
-    return findGlobalVerseByWeight(targetWeight);
+    const { start, end } = getContinuousTrackSpan(selectedReciter, currentTrackIdx);
+    const targetGlobal = start + progressFrac * (end - start);
+    return findGlobalVerseByIndex(targetGlobal);
   }, [
     autoTraceEnabled,
     isThisAudioActive,
@@ -326,13 +304,17 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
     currentTrackIdx,
   ]);
 
-  // For continuous full-matn MP3s, automatically flip displayed chapter as recitation advances
+  // Automatically flip displayed chapter for continuous recordings OR combined ch77+ch78 tail track
   useEffect(() => {
-    if (!autoTraceEnabled || reciterMode !== 'continuous' || !isPlaying || !tracedPosition) return;
-    if (tracedPosition.chIdx !== chapterIndex) {
+    if (!autoTraceEnabled || !isPlaying || !tracedPosition) return;
+    const isCombinedTail =
+      reciterMode === 'per-chapter' &&
+      Boolean(selectedReciter.combinedLastTrack) &&
+      (chapterIndex === 76 || chapterIndex === 77);
+    if ((reciterMode === 'continuous' || isCombinedTail) && tracedPosition.chIdx !== chapterIndex) {
       setChapterIndex(tracedPosition.chIdx);
     }
-  }, [autoTraceEnabled, reciterMode, isPlaying, tracedPosition, chapterIndex]);
+  }, [autoTraceEnabled, reciterMode, selectedReciter, isPlaying, tracedPosition, chapterIndex]);
 
   const activeVerseIdx =
     tracedPosition && tracedPosition.chIdx === chapterIndex ? tracedPosition.verseIdx : -1;
@@ -368,7 +350,11 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
     if (isThisAudioActive) {
       onPlayTrack(chapterTrack);
     } else {
-      const startFrac = reciterMode === 'continuous' ? getSeekFractionForVerse(chapterIndex, 0) : 0;
+      const isCombinedCh78 = Boolean(selectedReciter.combinedLastTrack) && chapterIndex === 77;
+      const startFrac =
+        reciterMode === 'continuous' || isCombinedCh78
+          ? getSeekFractionForVerse(chapterIndex, 0)
+          : 0;
       onPlayTrack(chapterTrack, startFrac);
     }
   };
@@ -553,10 +539,10 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
                 <span>{selectedReciter.style} — {selectedReciter.nameAr}</span>
               </span>
               <button
-                onClick={() => setSelectedReciterId('ayman-suwayd')}
+                onClick={() => setSelectedReciterId('mishary-alafasy')}
                 className="rounded-full bg-[#006B1B] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#004d14] transition"
               >
-                د. أيمن سويد
+                الشيخ مشاري العفاسي (78/78)
               </button>
             </div>
           )}
@@ -582,13 +568,13 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
                 </span>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {/* Fine Sync Calibration (-2s / +2s) */}
+                  {/* Fine Sync Calibration (-1s / +1s) */}
                   <div className="flex items-center gap-1 rounded-full bg-white px-1.5 py-0.5 border border-emerald-200/70">
                     <button
-                      onClick={() => setSyncOffsetSec((s) => Math.max(-30, s - 2))}
+                      onClick={() => setSyncOffsetSec((s) => Math.max(-30, s - 1))}
                       className="flex h-6 w-6 items-center justify-center rounded-full text-[#006B1B] hover:bg-emerald-100"
-                      title="Delay trace -2s"
-                      aria-label="Delay trace 2 seconds"
+                      title="Delay trace -1s"
+                      aria-label="Delay trace 1 second"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
@@ -600,10 +586,10 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
                       {syncOffsetSec > 0 ? `+${syncOffsetSec}s` : `${syncOffsetSec}s`}
                     </button>
                     <button
-                      onClick={() => setSyncOffsetSec((s) => Math.min(30, s + 2))}
+                      onClick={() => setSyncOffsetSec((s) => Math.min(30, s + 1))}
                       className="flex h-6 w-6 items-center justify-center rounded-full text-[#006B1B] hover:bg-emerald-100"
-                      title="Advance trace +2s"
-                      aria-label="Advance trace 2 seconds"
+                      title="Advance trace +1s"
+                      aria-label="Advance trace 1 second"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -718,12 +704,15 @@ export const ShatibiyyahView: React.FC<ShatibiyyahViewProps> = ({
                 >
                   <div className="flex items-start gap-3">
                     <span
-                      className={`mt-1 flex h-8 min-w-[2.25rem] px-1.5 shrink-0 items-center justify-center rounded-full font-latin text-xs font-extrabold tabular-nums transition ${
+                      className={`mt-1 relative flex h-8 min-w-[2.25rem] px-1.5 shrink-0 items-center justify-center rounded-full font-latin text-xs font-extrabold tabular-nums transition ${
                         isHighlighted
                           ? 'bg-[#006B1B] text-white shadow'
                           : 'bg-[#ecfdf2] text-[#006B1B]'
                       }`}
                     >
+                      {isHighlighted && isPlaying && (
+                        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-300 ring-2 ring-white animate-pulse" />
+                      )}
                       {v.n}
                     </span>
 

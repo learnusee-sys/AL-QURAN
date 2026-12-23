@@ -7,17 +7,56 @@ interface FallbackEntry {
 }
 
 const FALLBACK_DATA = fallbackRaw as Record<string, FallbackEntry>;
-const CACHE_PREFIX = 'alquran_text_v1_';
+const CACHE_PREFIX = 'alquran_text_v2_';
 
-export async function loadSurahAyahs(surahNumber: number): Promise<{ ayahs: AyahItem[]; source: 'live' | 'cache' | 'bundled' }> {
+// Universal Basmalah stripper matching api.alquran.cloud Uthmani & Tajweed variants
+// (with/without UTF-8 BOM, tatweel \u0640, alef wasla \u0671, dagger alef \u0670, or shaddah ordering)
+const BASMALAH_PLAIN_RE =
+  /^\uFEFF?\s*بِسْمِ\s+[ٱا]لل[\u064B-\u065F\u0670]*هِ\s+[ٱا]لر[\u064B-\u065F\u0670]*حْمَ[\u0640\u064B-\u065F\u0670]*نِ\s+[ٱا]لر[\u064B-\u065F\u0670]*حِيمِ\s*/;
+
+export function stripLeadingBasmalah(
+  text: string,
+  surahNumber: number,
+  isTajweed: boolean
+): string {
+  const cleanBom = text.replace(/^\uFEFF+/, '').trimStart();
+  if (surahNumber === 1 || surahNumber === 9) return cleanBom;
+
+  if (isTajweed) {
+    // Only strip if the opening genuinely starts with Basmalah markup/letters
+    const looksLikeBasmalah =
+      cleanBom.startsWith('بِسْمِ') ||
+      cleanBom.startsWith('بِ[') ||
+      /^\s*بِ/.test(cleanBom) && cleanBom.slice(0, 120).includes('حِيمِ');
+    if (looksLikeBasmalah) {
+      const m = cleanBom.match(/^.{1,220}?ر[\u064B-\u065F\u0670]*ح[\u064B-\u065F\u0670]*ي[\u064B-\u065F\u0670]*مِ\s*/);
+      if (m) {
+        const rest = cleanBom.slice(m[0].length).trim();
+        if (rest.length > 0) return rest;
+      }
+    }
+    return cleanBom;
+  }
+
+  const stripped = cleanBom.replace(BASMALAH_PLAIN_RE, '').trim();
+  return stripped.length > 0 ? stripped : cleanBom;
+}
+
+export async function loadSurahAyahs(
+  surahNumber: number
+): Promise<{ ayahs: AyahItem[]; source: 'live' | 'cache' | 'bundled' }> {
   const cacheKey = `${CACHE_PREFIX}${surahNumber}`;
 
-  // 1. Check localStorage cache for instant zero-latency offline reading
+  // 1. Check localStorage cache (only reuse if tajweedText is present for accurate Tajweed)
   try {
     const cached = localStorage.getItem(cacheKey);
     if (cached) {
       const parsed = JSON.parse(cached) as AyahItem[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (
+        Array.isArray(parsed) &&
+        parsed.length > 0 &&
+        parsed[0].tajweedText
+      ) {
         return { ayahs: parsed, source: 'cache' };
       }
     }
@@ -37,17 +76,26 @@ export async function loadSurahAyahs(surahNumber: number): Promise<{ ayahs: Ayah
       const tMap = new Map<number, string>();
       if (tJson?.data?.ayahs) {
         for (const ta of tJson.data.ayahs) {
-          tMap.set(ta.numberInSurah, ta.text);
+          tMap.set(ta.numberInSurah, String(ta.text || ''));
         }
       }
-      const ayahs: AyahItem[] = (uJson.data?.ayahs || []).map((a: Record<string, unknown>) => ({
-        numberInSurah: Number(a.numberInSurah),
-        text: String(a.text || ''),
-        tajweedText: tMap.get(Number(a.numberInSurah)),
-        page: Number(a.page || 1),
-        juz: Number(a.juz || 1),
-        hizbQuarter: Number(a.hizbQuarter || 1),
-      }));
+      const ayahs: AyahItem[] = (uJson.data?.ayahs || []).map((a: Record<string, unknown>) => {
+        const num = Number(a.numberInSurah);
+        const rawU = String(a.text || '');
+        const rawT = tMap.get(num);
+        return {
+          numberInSurah: num,
+          text: num === 1 ? stripLeadingBasmalah(rawU, surahNumber, false) : rawU.replace(/^\uFEFF+/, ''),
+          tajweedText: rawT
+            ? num === 1
+              ? stripLeadingBasmalah(rawT, surahNumber, true)
+              : rawT.replace(/^\uFEFF+/, '')
+            : undefined,
+          page: Number(a.page || 1),
+          juz: Number(a.juz || 1),
+          hizbQuarter: Number(a.hizbQuarter || 1),
+        };
+      });
 
       if (ayahs.length > 0) {
         try {
@@ -66,10 +114,21 @@ export async function loadSurahAyahs(surahNumber: number): Promise<{ ayahs: Ayah
   const fb = FALLBACK_DATA[String(surahNumber)];
   if (fb) {
     const tMap = new Map(fb.tajweed.map((t) => [t.numberInSurah, t.text]));
-    const ayahs: AyahItem[] = fb.uthmani.map((u) => ({
-      ...u,
-      tajweedText: tMap.get(u.numberInSurah),
-    }));
+    const ayahs: AyahItem[] = fb.uthmani.map((u) => {
+      const rawT = tMap.get(u.numberInSurah);
+      return {
+        ...u,
+        text:
+          u.numberInSurah === 1
+            ? stripLeadingBasmalah(u.text, surahNumber, false)
+            : u.text.replace(/^\uFEFF+/, ''),
+        tajweedText: rawT
+          ? u.numberInSurah === 1
+            ? stripLeadingBasmalah(rawT, surahNumber, true)
+            : rawT.replace(/^\uFEFF+/, '')
+          : undefined,
+      };
+    });
     return { ayahs, source: 'bundled' };
   }
 

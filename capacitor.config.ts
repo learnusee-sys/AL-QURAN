@@ -2,7 +2,6 @@ const config = {
   appId: 'com.maipainttech.alquran20riwayat',
   appName: 'Al-Quran Al-Kareem',
   webDir: 'dist',
-  bundledWebRuntime: false,
   backgroundColor: '#dcfce7',
   android: {
     allowMixedContent: false,

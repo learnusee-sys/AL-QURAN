@@ -454,22 +454,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <h3 className="text-base font-extrabold">PWA & Native Android APK</h3>
           </div>
 
-          {!isInstalled && isInstallable && (
+          {!isInstalled && (
             <button
-              onClick={install}
+              onClick={() => {
+                if (isInstallable) {
+                  void install();
+                } else {
+                  setShowIOSGuide(true);
+                }
+              }}
               className="w-full flex items-center justify-center gap-2 rounded-full btn-emerald-primary py-3 text-sm font-extrabold text-white shadow hover:brightness-105 transition"
             >
               <Download className="h-4 w-4" />
               <span>{t.installPwa}</span>
-            </button>
-          )}
-
-          {!isInstalled && !isInstallable && isIOS && (
-            <button
-              onClick={() => setShowIOSGuide(true)}
-              className="w-full rounded-full bg-[#dcfce7] py-3 text-sm font-extrabold text-[#006B1B]"
-            >
-              iPhone / iPad PWA Guide
             </button>
           )}
 
@@ -566,11 +563,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {showIOSGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-extrabold text-[#004d14]">iPhone / iPad PWA</h3>
+            <h3 className="text-lg font-extrabold text-[#004d14]">
+              {isIOS ? 'iPhone / iPad PWA' : 'Android / Browser PWA Install'}
+            </h3>
             <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              1. Tap <strong>Share</strong> in Safari.
-              <br />
-              2. Tap <strong>Add to Home Screen</strong>.
+              {isIOS ? (
+                <>
+                  1. Tap <strong>Share</strong> in Safari.
+                  <br />
+                  2. Tap <strong>Add to Home Screen</strong>.
+                </>
+              ) : (
+                <>
+                  1. Open the app URL directly in <strong>Google Chrome</strong>.
+                  <br />
+                  2. Tap the <strong>⋮ Menu</strong> button at the top right.
+                  <br />
+                  3. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
+                </>
+              )}
             </p>
             <button
               onClick={() => setShowIOSGuide(false)}

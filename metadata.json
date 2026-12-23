@@ -1,0 +1,6 @@
+{
+  "name": "القرآن الكريم — Al-Quran Al-Kareem",
+  "description": "Complete Quran PWA & Android APK featuring 20 authentic Riwayat, 15 renowned Hafs reciters, complete Ash-Shatibiyyah with live verse tracing, Qibla finder, offline audio downloads, prayer times, and daily Adhkar.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+/* Official King Fahd Glorious Quran Printing Complex (مجمع الملك فهد) Uthmanic Hafs Font */
+@font-face {
+  font-family: "KFGQPC-Hafs";
+  src: url("/fonts/UthmanicHafs.woff2") format("woff2"),
+       url("/fonts/KFGQPC-Hafs.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KFGQPC-SurahNames";
+  src: url("/fonts/surah_names.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-emerald-brand: #006b1b;
+  --color-emerald-deep: #004d14;
+  --color-emerald-bright: #008c2b;
+  --color-mint-light: #ebfff1;
+  --color-mint-mid: #cef8dc;
+  --color-mint-rich: #78e498;
+  --font-arabic-ui: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-latin: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-quran: "KFGQPC-Hafs", "Amiri Quran", "Scheherazade New", serif;
+  --font-surah-calligraphy: "Amiri Quran", "Scheherazade New", "Amiri", serif;
+  --font-matn: "Amiri", "Scheherazade New", serif;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-arabic-ui);
+  background: linear-gradient(180deg, #ebfff1 0%, #d2fae0 48%, #a6f0be 100%);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.font-latin {
+  font-family: var(--font-latin);
+}
+
+.font-quran {
+  font-family: var(--font-quran);
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  line-height: 2.35;
+}
+
+.font-quran-kfgqpc {
+  font-family: "KFGQPC-Hafs", "Amiri Quran", serif;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-quran-amiri {
+  font-family: "Amiri Quran", "Amiri", serif;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-quran-scheherazade {
+  font-family: "Scheherazade New", "Amiri", serif;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+.font-surah-calligraphy {
+  font-family: var(--font-surah-calligraphy);
+  line-height: 1.45;
+}
+
+.font-matn {
+  font-family: var(--font-matn);
+  line-height: 2.05;
+}
+
+/* Exact screenshot mint-emerald canvas */
+.app-mint-canvas {
+  background: linear-gradient(180deg, #ecfff2 0%, #cff9de 42%, #9df0b8 100%);
+}
+
+.surah-header-canvas {
+  background: linear-gradient(180deg, #a8f5be 0%, #7de99f 55%, #65df8c 100%);
+}
+
+.hero-emerald-card {
+  background: linear-gradient(145deg, #009231 0%, #007424 52%, #00571a 100%);
+}
+
+.btn-emerald-primary {
+  background: linear-gradient(90deg, #005a1b 0%, #007e28 55%, #009932 100%);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.glass-soft-mint {
+  background: rgba(188, 239, 208, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+/* Authentic Tajweed Color Rules */
+.tj-ghn { color: #16a34a; font-weight: 600; } /* Ghunnah */
+.tj-ikhf, .tj-ikhf_shfw { color: #d97706; } /* Ikhfa */
+.tj-idgh_ghn, .tj-idgh_wo_ghn, .tj-idghm_shfw, .tj-idgh_mutajanisayn, .tj-idgh_mutaqaribayn { color: #7c3aed; } /* Idgham */
+.tj-iqlb { color: #0284c7; } /* Iqlab */
+.tj-qlq { color: #dc2626; font-weight: 600; } /* Qalqalah */
+.tj-madda_necessary, .tj-madda_obligatory { color: #b91c1c; } /* Heavy Madd */
+.tj-madda_permissible, .tj-madda_normal { color: #ea580c; } /* Madd */
+.tj-ham_wasl, .tj-slnt, .tj-laam_shamsiyah { color: #94a3b8; } /* Silent / Wasl */
+
+/* Animated Splash Screen Keyframes (compositor-only: transform & opacity) */
+@keyframes splashSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes splashSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes splashFloatLogo {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.04) translateY(-6px); }
+}
+
+@keyframes splashGlowPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.45; }
+  50% { transform: scale(1.12); opacity: 0.85; }
+}
+
+@keyframes splashFadeUp {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashExit {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+.anim-spin-slow {
+  animation: splashSpinSlow 24s linear infinite;
+}
+
+.anim-spin-reverse {
+  animation: splashSpinReverse 18s linear infinite;
+}
+
+.anim-float-logo {
+  animation: splashFloatLogo 2.8s ease-in-out infinite;
+}
+
+.anim-glow-pulse {
+  animation: splashGlowPulse 2.4s ease-in-out infinite;
+}
+
+.anim-fade-up {
+  animation: splashFadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-splash-exit {
+  animation: splashExit 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.anim-shimmer {
+  animation: shimmerSweep 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-spin-slow,
+  .anim-spin-reverse,
+  .anim-float-logo,
+  .anim-glow-pulse,
+  .anim-shimmer {
+    animation: none;
+  }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 107, 27, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 107, 27, 0.45);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}

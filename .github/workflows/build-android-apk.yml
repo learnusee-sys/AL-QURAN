@@ -67,6 +67,8 @@ jobs:
               cp public/pwa-512x512.png "android/app/src/main/res/$dir/ic_launcher_foreground.png"
             done
           fi
+          mkdir -p android/app/src/main/res/values
+          printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#dcfce7</color>\n</resources>\n' > android/app/src/main/res/values/ic_launcher_background.xml
 
       - name: Build Debug APK with Gradle
         working-directory: android

@@ -183,7 +183,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {/* Left side (RTL end): Prophet's Mosque Green Dome */}
               <div className="shrink-0 w-32 sm:w-44 mb-0 pointer-events-none select-none">
                 <img
-                  src="/assets/mosque-dome.png"
+                  src="assets/mosque-dome.png"
                   alt="المسجد النبوي الشريف"
                   className="w-full h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,107,27,0.14)]"
                 />
@@ -211,7 +211,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {/* White Circular Calligraphy Logo inside emerald hero card */}
               <img
-                src="/assets/logo-white.png"
+                src="assets/logo-white.png"
                 alt="القرآن الكريم"
                 className="mx-auto h-20 w-20 sm:h-24 sm:w-24 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.2)]"
               />

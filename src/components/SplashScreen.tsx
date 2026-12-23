@@ -78,7 +78,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish }) => {
       <div className="relative z-10 flex flex-col items-center">
         <div className="relative flex h-44 w-44 sm:h-52 sm:w-52 items-center justify-center rounded-full bg-white/45 shadow-[0_20px_50px_rgba(0,107,27,0.16)] ring-2 ring-white/80 backdrop-blur-md overflow-hidden anim-float-logo">
           <img
-            src="/assets/logo-green.png"
+            src="assets/logo-green.png"
             alt="شعار القرآن الكريم"
             className="h-36 w-36 sm:h-44 sm:w-44 object-contain drop-shadow-[0_6px_12px_rgba(0,107,27,0.18)]"
           />

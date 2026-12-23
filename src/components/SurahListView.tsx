@@ -110,7 +110,7 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
           </button>
 
           <img
-            src="/assets/logo-dark-green.png"
+            src="assets/logo-dark-green.png"
             alt="القرآن الكريم"
             className="h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm"
           />

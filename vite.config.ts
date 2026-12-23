@@ -6,7 +6,10 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const rawBase = process.env.VITE_BASE_PATH || '/';
+  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -28,7 +31,7 @@ export default defineConfig(() => {
           'fonts/surah_names.ttf',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'القرآن الكريم — Al-Quran Al-Kareem',
           short_name: 'القرآن',
           description:
@@ -37,25 +40,25 @@ export default defineConfig(() => {
           background_color: '#dcfce7',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           lang: 'ar',
           dir: 'rtl',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -125,6 +128,20 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          if (base !== '/') {
+            const assetsDir = path.resolve(distDir, 'assets');
+            if (fs.existsSync(assetsDir)) {
+              for (const file of fs.readdirSync(assetsDir)) {
+                if (!file.endsWith('.css')) continue;
+                const cssPath = path.join(assetsDir, file);
+                const content = fs.readFileSync(cssPath, 'utf8');
+                const updated = content.replace(/url\((['"]?)\/fonts\//g, `url($1${base}fonts/`);
+                if (updated !== content) {
+                  fs.writeFileSync(cssPath, updated, 'utf8');
+                }
+              }
+            }
           }
         },
       },

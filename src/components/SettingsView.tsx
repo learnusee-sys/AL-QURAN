@@ -125,7 +125,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full app-mint-canvas ring-2 ring-[#006B1B]/15">
               <img
-                src="/assets/logo-green.png"
+                src="assets/logo-green.png"
                 alt="شعار القرآن الكريم"
                 className="h-12 w-12 object-contain"
               />

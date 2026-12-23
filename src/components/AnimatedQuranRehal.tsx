@@ -292,8 +292,8 @@ export const AnimatedQuranRehal: React.FC = () => {
 
     rightImg.onload = onLoad;
     leftImg.onload = onLoad;
-    rightImg.src = '/assets/quran-page-right.png';
-    leftImg.src = '/assets/quran-page-left.png';
+    rightImg.src = 'assets/quran-page-right.png';
+    leftImg.src = 'assets/quran-page-left.png';
 
     return () => {
       stopped = true;
@@ -305,7 +305,7 @@ export const AnimatedQuranRehal: React.FC = () => {
     <div className="anim-quran-float relative select-none">
       {/* Base crisp transparent Quran on carved wooden rehal */}
       <img
-        src="/assets/quran-rehal.png"
+        src="assets/quran-rehal.png"
         alt="المصحف الشريف على حامل خشبي"
         className="relative z-10 w-full h-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.32)]"
         draggable={false}

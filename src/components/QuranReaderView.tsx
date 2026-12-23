@@ -194,8 +194,8 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
               className="text-[#004d14]"
               heightClass="h-8 sm:h-10"
             />
-            <p className="text-[11px] font-bold text-[#006B1B] truncate">
-              {selectedRiwayah.rawiAr} · {surah.numberOfAyahs} آية
+            <p className="text-[11px] font-bold text-[#006B1B] truncate max-w-[210px] sm:max-w-sm">
+              {selectedReciter.nameAr} · {selectedRiwayah.rawiAr}
             </p>
           </div>
 

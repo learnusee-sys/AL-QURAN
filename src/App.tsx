@@ -273,8 +273,8 @@ export default function App() {
         showToast('✓ All selected surahs are already saved offline');
         return;
       }
-      const concurrency = settings.fastParallelDownloads ? 3 : 1;
-      showToast(`Downloading ${tracks.length} surahs (${concurrency}x)...`);
+      const concurrency = settings.fastParallelDownloads ? 6 : 2;
+      showToast(`⚡ Turbo Download: ${tracks.length} surahs (${concurrency}x)...`);
       const queue = [...tracks];
       const workers = Array.from({ length: concurrency }, async () => {
         while (queue.length > 0) {

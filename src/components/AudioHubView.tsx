@@ -77,12 +77,31 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
     reciterId: selectedReciter.id,
   });
 
+  const availableSurahs = useMemo(
+    () => SURAHS.filter((s) => isSurahAvailableForReciter(selectedReciter.surahList, s.number)),
+    [selectedReciter.surahList]
+  );
+
+  const downloadedCountForReciter = useMemo(
+    () =>
+      availableSurahs.filter((s) =>
+        offlineKeys.has(
+          `${selectedRiwayah.id}:${selectedReciter.id}:${String(s.number).padStart(3, '0')}`
+        )
+      ).length,
+    [availableSurahs, offlineKeys, selectedRiwayah.id, selectedReciter.id]
+  );
+
   const handleDownloadJuzAmma = () => {
-    const tracks = SURAHS.filter(
-      (s) => s.number >= 78 && isSurahAvailableForReciter(selectedReciter.surahList, s.number)
-    )
+    const tracks = availableSurahs
+      .filter((s) => s.number >= 78)
       .map(makeTrack)
       .filter((t) => !offlineKeys.has(t.key));
+    onBatchDownload(tracks);
+  };
+
+  const handleDownloadAllForReciter = () => {
+    const tracks = availableSurahs.map(makeTrack).filter((t) => !offlineKeys.has(t.key));
     onBatchDownload(tracks);
   };
 
@@ -210,18 +229,30 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
             })}
           </div>
 
-          {/* Fast Batch Download Helper */}
+          {/* Fast Per-Reciter Offline Download Actions */}
           <div className="mt-3 pt-3 border-t border-emerald-100 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#004d14]">
               القارئ المختار: <span className="text-[#006B1B]">{selectedReciter.nameAr}</span>
+              <span className="ms-2 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10px] font-extrabold text-[#006B1B] font-latin">
+                {downloadedCountForReciter}/{availableSurahs.length} Offline
+              </span>
             </div>
-            <button
-              onClick={handleDownloadJuzAmma}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#006B1B] px-4 py-2 text-xs font-bold text-white shadow hover:bg-[#004d14] transition active:scale-95"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>تحميل جزء عمّ أوفلاين (سريع)</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleDownloadJuzAmma}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf2] border border-emerald-200 px-3.5 py-2 text-xs font-extrabold text-[#006B1B] hover:bg-[#dcfce7] transition active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>تحميل جزء عمّ</span>
+              </button>
+              <button
+                onClick={handleDownloadAllForReciter}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#006B1B] px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-[#004d14] transition active:scale-95"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>تحميل الكل ({availableSurahs.length}) · سريع 6x</span>
+              </button>
+            </div>
           </div>
         </section>
 

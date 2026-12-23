@@ -138,14 +138,24 @@ export default function App() {
 
   // Toast feedback
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const showToast = useCallback((msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 3000);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3000);
   }, []);
 
   // Single authoritative HTML5 Audio Player
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const playRequestIdRef = useRef<number>(0);
+  const pendingSeekFractionRef = useRef<number | null>(null);
+  const shatibiyyahAutoAdvanceRef = useRef<(() => void) | null>(null);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
@@ -161,18 +171,37 @@ export default function App() {
   }, [settings.defaultPlaybackRate]);
 
   const playTrack = useCallback(
-    async (track: AudioTrack) => {
+    async (track: AudioTrack, initialSeekFraction?: number) => {
       const audio = audioRef.current;
       if (!audio) return;
 
-      if (currentTrack?.key === track.key) {
+      if (currentTrack?.key === track.key && initialSeekFraction === undefined) {
         if (audio.paused) {
-          audio.play().catch(() => showToast('تعذر تشغيل الصوت، تحقق من الاتصال'));
+          audio.play().catch(() => showToast(t.offlineBanner));
         } else {
           audio.pause();
         }
         return;
       }
+
+      // Same track already loaded, just seek cleanly if requested
+      if (currentTrack?.key === track.key && initialSeekFraction !== undefined) {
+        const frac = Math.max(0, Math.min(0.999, initialSeekFraction));
+        if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, frac * audio.duration));
+          setCurrentTime(audio.currentTime);
+        } else {
+          pendingSeekFractionRef.current = frac;
+        }
+        if (audio.paused) {
+          audio.play().catch(() => {});
+        }
+        return;
+      }
+
+      const reqId = ++playRequestIdRef.current;
+      pendingSeekFractionRef.current =
+        initialSeekFraction !== undefined ? Math.max(0, Math.min(0.999, initialSeekFraction)) : null;
 
       setCurrentTrack(track);
       setIsBuffering(true);
@@ -186,6 +215,11 @@ export default function App() {
 
       try {
         const src = await getPlayableAudioSrc(track.key, track.url);
+        // Guard against race if user tapped another track while resolving
+        if (reqId !== playRequestIdRef.current) {
+          if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+          return;
+        }
         if (src.startsWith('blob:')) {
           objectUrlRef.current = src;
         }
@@ -194,12 +228,19 @@ export default function App() {
         audio.load();
         await audio.play();
       } catch {
+        if (reqId !== playRequestIdRef.current) return;
         setIsBuffering(false);
         setIsPlaying(false);
-        showToast('تعذر تشغيل التلاوة الآن، تحقق من الإنترنت أو جرّب قارئاً آخر');
+        showToast(
+          settings.language === 'ar'
+            ? 'تعذر تشغيل التلاوة الآن، تحقق من الإنترنت أو جرّب قارئاً آخر'
+            : settings.language === 'ha'
+            ? 'Ba a iya kunna sautin yanzu ba, duba intanet ko gwada wani makaranci'
+            : 'Unable to play audio right now. Check connection or try another reciter.'
+        );
       }
     },
-    [currentTrack?.key, playbackRate, showToast]
+    [currentTrack?.key, playbackRate, showToast, t.offlineBanner, settings.language]
   );
 
   const playSurahByNumber = useCallback(
@@ -330,12 +371,13 @@ export default function App() {
 
   const handleUpdateProgress = useCallback((surahNumber: number, page: number, ayahNumber: number) => {
     setProgress((prev) => {
+      const changed = prev.surahNumber !== surahNumber || prev.ayahNumber !== ayahNumber;
       const next: ReadingProgress = {
         surahNumber,
         page,
         ayahNumber,
-        totalVersesRead: prev.totalVersesRead + (prev.ayahNumber !== ayahNumber ? 1 : 0),
-        previousReadingVerses: prev.ayahNumber !== ayahNumber ? prev.totalVersesRead : prev.previousReadingVerses,
+        totalVersesRead: prev.totalVersesRead + (changed ? 1 : 0),
+        previousReadingVerses: changed ? prev.totalVersesRead : prev.previousReadingVerses,
         updatedAt: Date.now(),
       };
       try {
@@ -427,16 +469,29 @@ export default function App() {
         onCanPlay={() => setIsBuffering(false)}
         onPlaying={() => setIsBuffering(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onLoadedMetadata={(e) => {
+          const el = e.currentTarget;
+          const dur = el.duration || 0;
+          setDuration(dur);
+          el.playbackRate = playbackRate;
+          if (pendingSeekFractionRef.current !== null && dur > 0) {
+            const target = Math.max(0, Math.min(dur - 0.5, pendingSeekFractionRef.current * dur));
+            pendingSeekFractionRef.current = null;
+            el.currentTime = target;
+            setCurrentTime(target);
+          }
+        }}
         onEnded={() => {
           setIsPlaying(false);
+          if (!settings.autoPlayNext) return;
           if (
-            settings.autoPlayNext &&
             currentTrack?.type === 'quran' &&
             currentTrack.surahNumber &&
             currentTrack.surahNumber < 114
           ) {
             playSurahByNumber(currentTrack.surahNumber + 1);
+          } else if (currentTrack?.type === 'shatibiyyah') {
+            shatibiyyahAutoAdvanceRef.current?.();
           }
         }}
         onError={() => {
@@ -491,12 +546,16 @@ export default function App() {
           surahNumber={activeSurah}
           onChangeSurah={(num) => setActiveSurah(num)}
           onBack={() => setView('surahs')}
+          riwayat={RIWAYAT}
           selectedRiwayah={selectedRiwayah}
+          onSelectRiwayah={(r) => setSelectedRiwayahId(r.id)}
           selectedReciter={selectedReciter}
+          onSelectReciter={(rec) => setSelectedReciterId(rec.id)}
           onPlaySurah={playSurahByNumber}
           onDownloadSurah={handleDownloadSurah}
           downloadingPct={downloadProgress[currentSurahDownloadKey] ?? null}
           isDownloaded={offlineKeys.has(currentSurahDownloadKey)}
+          offlineKeys={offlineKeys}
           onUpdateProgress={handleUpdateProgress}
           settings={settings}
           onUpdateSettings={updateSettings}
@@ -519,6 +578,8 @@ export default function App() {
           downloadProgress={downloadProgress}
           onDownloadTrack={handleDownloadTrack}
           onBatchDownload={handleBatchDownload}
+          t={t}
+          language={settings.language}
         />
       )}
 
@@ -532,14 +593,23 @@ export default function App() {
           onPlayTrack={playTrack}
           onSeekToFraction={(frac) => {
             const audio = audioRef.current;
-            if (audio && duration > 0) {
-              audio.currentTime = Math.max(0, Math.min(duration - 0.5, frac * duration));
+            const safeFrac = Math.max(0, Math.min(0.999, frac));
+            if (audio && audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+              const target = Math.max(0, Math.min(audio.duration - 0.5, safeFrac * audio.duration));
+              audio.currentTime = target;
+              setCurrentTime(target);
+            } else {
+              pendingSeekFractionRef.current = safeFrac;
             }
           }}
           offlineKeys={offlineKeys}
           downloadProgress={downloadProgress}
           onDownloadTrack={handleDownloadTrack}
           defaultAutoTrace={settings.shatibiyyahAutoTrace}
+          registerAutoAdvance={(fn) => {
+            shatibiyyahAutoAdvanceRef.current = fn;
+          }}
+          t={t}
         />
       )}
 
@@ -550,10 +620,12 @@ export default function App() {
           onDetectGPS={handleDetectGPS}
           onOpenCityPicker={() => setShowCityModal(true)}
           gpsLoading={gpsLoading}
+          t={t}
+          language={settings.language}
         />
       )}
 
-      {view === 'adhkar' && <AdhkarView onBack={() => setView('home')} />}
+      {view === 'adhkar' && <AdhkarView onBack={() => setView('home')} t={t} />}
 
       {view === 'prayer' && (
         <PrayerTimesView
@@ -590,6 +662,7 @@ export default function App() {
             showToast('Cleared all offline audio');
           }}
           onGoToAudio={() => setView('audio')}
+          t={t}
         />
       )}
 
@@ -641,11 +714,18 @@ export default function App() {
           if (audioRef.current) audioRef.current.playbackRate = next;
         }}
         onClose={() => {
+          pendingSeekFractionRef.current = null;
+          playRequestIdRef.current++;
+          if (objectUrlRef.current) {
+            URL.revokeObjectURL(objectUrlRef.current);
+            objectUrlRef.current = null;
+          }
           audioRef.current?.pause();
           setCurrentTrack(null);
           setIsPlaying(false);
         }}
         isOfflineTrack={currentTrack ? offlineKeys.has(currentTrack.key) : false}
+        t={t}
       />
 
       <BottomNav activeView={view} onNavigate={setView} t={t} />
@@ -658,7 +738,7 @@ export default function App() {
               <button
                 onClick={() => setShowCityModal(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600"
-                aria-label="Close"
+                aria-label={t.closeLabel}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -670,7 +750,7 @@ export default function App() {
               className="mt-3 flex items-center justify-center gap-2 rounded-full bg-[#006B1B] py-3 text-sm font-extrabold text-white shadow hover:bg-[#004d14] transition"
             >
               <Crosshair className="h-4 w-4" />
-              <span>{gpsLoading ? '...' : 'GPS Auto-Detect'}</span>
+              <span>{gpsLoading ? t.locating : t.gpsDetect}</span>
             </button>
 
             <div className="mt-3 overflow-y-auto divide-y divide-gray-100">

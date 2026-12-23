@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bell,
   BellOff,
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, AudioTrack, CityLocation } from '../types';
 import { Translations } from '../i18n';
-import { computePrayerTimes, getArabicDayName, getNextPrayer } from '../utils/prayerTimes';
+import { computePrayerTimes, getDayName, getNextPrayer } from '../utils/prayerTimes';
 import { ADHAN_LIST, AdhanAudioItem } from '../data/adhans';
 
 interface PrayerTimesViewProps {
@@ -141,7 +141,13 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
 }) => {
   const [editMode, setEditMode] = useState(false);
   const L = LABELS[settings.language] || LABELS.ar;
-  const now = useMemo(() => new Date(), []);
+  const [now, setNow] = useState(() => new Date());
+  const cityLabel = settings.language === 'ar' ? city.nameAr : city.nameEn;
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Unadjusted base times so direct <input type="time"> can compute exact minute offset
   const baseTimes = useMemo(
@@ -237,7 +243,7 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
               {L.title}
             </h1>
             <p className="text-xs font-bold text-[#006B1B]">
-              {getArabicDayName(now)} · {city.nameAr}
+              {getDayName(now, settings.language)} · {cityLabel}
             </p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/50 text-[#006B1B]">
@@ -278,7 +284,7 @@ export const PrayerTimesView: React.FC<PrayerTimesViewProps> = ({
           >
             <MapPin className="h-4 w-4 text-[#006B1B] shrink-0" />
             <span className="truncate">
-              {L.changeCity}: {city.nameAr}
+              {L.changeCity}: {cityLabel}
             </span>
           </button>
 

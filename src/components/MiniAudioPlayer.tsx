@@ -1,6 +1,7 @@
 import React from 'react';
 import { Loader2, Pause, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { AudioTrack } from '../types';
+import { Translations } from '../i18n';
 
 interface MiniAudioPlayerProps {
   track: AudioTrack | null;
@@ -16,6 +17,7 @@ interface MiniAudioPlayerProps {
   onCycleSpeed: () => void;
   onClose: () => void;
   isOfflineTrack: boolean;
+  t: Translations;
 }
 
 const formatTime = (sec: number) => {
@@ -39,6 +41,7 @@ export const MiniAudioPlayer: React.FC<MiniAudioPlayerProps> = ({
   onCycleSpeed,
   onClose,
   isOfflineTrack,
+  t,
 }) => {
   if (!track) return null;
 
@@ -70,8 +73,8 @@ export const MiniAudioPlayer: React.FC<MiniAudioPlayerProps> = ({
             <p className="text-xs sm:text-sm font-extrabold leading-tight truncate">
               {track.titleAr}
               {isOfflineTrack && (
-                <span className="mr-1.5 text-[10px] font-bold text-emerald-200">
-                  (أوفلاين)
+                <span className="ms-1.5 text-[10px] font-bold text-emerald-200">
+                  ({t.offlineBadge})
                 </span>
               )}
             </p>
@@ -98,7 +101,7 @@ export const MiniAudioPlayer: React.FC<MiniAudioPlayerProps> = ({
             <button
               onClick={onTogglePlay}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#006B1B] shadow hover:scale-105 transition"
-              aria-label={isPlaying ? 'إيقاف' : 'تشغيل'}
+              aria-label={isPlaying ? t.pauseLabel : t.playLabel}
             >
               {isBuffering ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -111,14 +114,14 @@ export const MiniAudioPlayer: React.FC<MiniAudioPlayerProps> = ({
             <button
               onClick={onPrev}
               className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 transition"
-              aria-label="السابق"
+              aria-label={t.prevSurah}
             >
               <SkipBack className="h-4 w-4" />
             </button>
             <button
               onClick={onClose}
               className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-white/15 transition"
-              aria-label="إغلاق المشغل"
+              aria-label={t.closeLabel}
             >
               <X className="h-4 w-4" />
             </button>

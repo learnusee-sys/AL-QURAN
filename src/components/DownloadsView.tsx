@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronRight, Download, Play, Trash2, HardDrive } from 'lucide-react';
 import { AudioTrack, OfflineTrackRecord } from '../types';
+import { Translations } from '../i18n';
 import { formatBytes } from '../utils/offlineAudio';
 
 interface DownloadsViewProps {
@@ -10,6 +11,7 @@ interface DownloadsViewProps {
   onRemoveTrack: (key: string) => void;
   onClearAll: () => void;
   onGoToAudio: () => void;
+  t: Translations;
 }
 
 export const DownloadsView: React.FC<DownloadsViewProps> = ({
@@ -19,6 +21,7 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
   onRemoveTrack,
   onClearAll,
   onGoToAudio,
+  t,
 }) => {
   const totalBytes = records.reduce((s, r) => s + (r.sizeBytes || 0), 0);
 
@@ -29,16 +32,16 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
           <button
             onClick={onBack}
             className="flex h-10 w-10 items-center justify-center rounded-full text-[#004d14] hover:bg-white/40 transition"
-            aria-label="رجوع"
+            aria-label={t.backLabel}
           >
-            <ChevronRight className="h-6 w-6" strokeWidth={2.6} />
+            <ChevronRight className={`h-6 w-6 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} strokeWidth={2.6} />
           </button>
           <div className="text-center">
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#004d14]">
-              التحميلات أوفلاين
+              {t.downloadsPageTitle}
             </h1>
             <p className="text-xs font-bold text-[#006B1B]">
-              الاستماع بدون إنترنت في أي وقت ومكان
+              {t.downloadsPageSub}
             </p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/50 text-[#006B1B]">
@@ -55,10 +58,10 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
             </div>
             <div>
               <p className="text-sm font-extrabold text-[#004d14]">
-                {records.length} ملف صوتي محفوظ أوفلاين
+                {records.length} {t.savedFilesSummary}
               </p>
               <p className="text-xs font-bold text-[#006B1B] font-latin tabular-nums">
-                Storage used: {formatBytes(totalBytes)}
+                {t.storageUsedLabel}: {formatBytes(totalBytes)}
               </p>
             </div>
           </div>
@@ -69,7 +72,7 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
               className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-4 py-2 text-xs font-bold text-red-700 hover:bg-red-100 transition"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>حذف الكل</span>
+              <span>{t.deleteAllLabel}</span>
             </button>
           )}
         </div>
@@ -78,16 +81,16 @@ export const DownloadsView: React.FC<DownloadsViewProps> = ({
           <div className="rounded-[28px] bg-white/92 p-10 text-center shadow-sm border border-white">
             <Download className="mx-auto h-12 w-12 text-[#006B1B]/45" />
             <h2 className="mt-3 text-lg font-extrabold text-[#004d14]">
-              لا توجد تحميلات محفوظة بعد
+              {t.noDownloadsTitle}
             </h2>
             <p className="mt-1.5 text-sm text-slate-600">
-              انتقل إلى قسم الاستماع للقرآن أو متن الشاطبية وحمّل أي سورة أو قارئ للاستماع بدون إنترنت.
+              {t.noDownloadsDesc}
             </p>
             <button
               onClick={onGoToAudio}
               className="mt-5 rounded-full bg-[#006B1B] px-6 py-3 text-sm font-extrabold text-white shadow hover:bg-[#004d14] transition"
             >
-              الذهاب للروايات العشرين والقراء
+              {t.goToAudioLabel}
             </button>
           </div>
         ) : (

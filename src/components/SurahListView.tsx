@@ -104,7 +104,7 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
           <button
             onClick={onBack}
             className="flex h-11 w-11 items-center justify-center rounded-full text-[#006B1B] hover:bg-white/40 transition active:scale-95"
-            aria-label="رجوع"
+            aria-label={t.backLabel}
           >
             <ChevronRight className={`h-7 w-7 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} strokeWidth={2.8} />
           </button>
@@ -255,11 +255,11 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
                       heightClass="h-7"
                     />
                     <p className="text-[11px] font-medium text-slate-500">
-                      Ayah {p.ayah}
+                      {t.ayahWord} {p.ayah}
                     </p>
                   </div>
                 </div>
-                <span className="font-latin text-xs font-bold text-[#006B1B]">p. {p.page}</span>
+                <span className="font-latin text-xs font-bold text-[#006B1B]">{t.pageWord} {p.page}</span>
               </button>
             ))}
           </div>
@@ -280,10 +280,10 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
                   </span>
                   <div className={t.dir === 'rtl' ? 'text-right' : 'text-left'}>
                     <p className="text-base font-extrabold text-[#004d14]">
-                      Hizb {h.number} · Juz {h.juz}
+                      {t.hizbWord} {h.number} · {t.juzWord} {h.juz}
                     </p>
                     <p className="text-xs font-semibold text-slate-500">
-                      Ayah {h.ayah}
+                      {t.ayahWord} {h.ayah}
                     </p>
                   </div>
                 </div>

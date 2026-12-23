@@ -8,14 +8,14 @@ import {
   Settings,
   BookOpenText,
   Sparkles,
-  MessageCircle,
   ChevronLeft,
 } from 'lucide-react';
 import { AppSettings, AppView, CityLocation, ReadingProgress } from '../types';
 import { Translations } from '../i18n';
-import { computePrayerTimes, getArabicDayName, getNextPrayer } from '../utils/prayerTimes';
+import { computePrayerTimes, getDayName, getNextPrayer } from '../utils/prayerTimes';
 import { IslamicCalendarCard } from './IslamicCalendarCard';
 import { AnimatedQuranRehal } from './AnimatedQuranRehal';
+import { BismillahCalligraphy } from './BismillahCalligraphy';
 
 interface HomeViewProps {
   onNavigate: (view: AppView) => void;
@@ -102,7 +102,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [now, city, settings.prayerMethod, settings.prayerOffsets]
   );
   const nextPrayer = useMemo(() => getNextPrayer(prayerTimes, now), [prayerTimes, now]);
-  const dayNameAr = getArabicDayName(now);
+  const dayName = getDayName(now, settings.language);
+  const nextPrayerLabel = settings.language === 'ar' ? nextPrayer.nameAr : nextPrayer.nameEn;
+  const cityLabelName = settings.language === 'ar' ? city.nameAr : city.nameEn;
 
   return (
     <div className="min-h-dvh app-mint-canvas pb-28 pt-safe">
@@ -112,22 +114,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <button
             onClick={() => onNavigate('settings')}
             className="flex h-11 w-11 items-center justify-center rounded-full text-[#006B1B] hover:bg-white/50 transition active:scale-95"
-            aria-label="الإعدادات"
+            aria-label={t.settingsTitle}
           >
             <Settings className="h-7 w-7" strokeWidth={2.2} />
           </button>
 
-          {/* Small authentic greeting calligraphy */}
-          <div className="text-center">
-            <span className="font-surah-calligraphy text-2xl sm:text-3xl text-[#006B1B] select-none">
-              بِسْمِ اللَّهِ
-            </span>
+          {/* Complete authentic Thuluth Bismillah matching surah names style */}
+          <div className="flex-1 flex items-center justify-center px-2 min-w-0">
+            <BismillahCalligraphy
+              className="text-[#004d14]"
+              heightClass="h-8 sm:h-10"
+            />
           </div>
 
           <button
             onClick={() => onNavigate('qibla')}
             className="flex h-11 w-11 items-center justify-center rounded-full text-[#006B1B] hover:bg-white/50 transition active:scale-95"
-            aria-label="اتجاه القبلة"
+            aria-label={t.qiblaTitle}
           >
             <Compass className="h-7 w-7" strokeWidth={2.2} />
           </button>
@@ -143,8 +146,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <div className="flex flex-col items-start z-10 flex-1 min-w-0">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <div className="flex flex-col leading-tight text-[#006B1B]">
-                    <span className="text-lg sm:text-xl font-bold">{nextPrayer.nameAr}</span>
-                    <span className="text-base sm:text-lg font-bold">{dayNameAr}</span>
+                    <span className="text-lg sm:text-xl font-bold">{nextPrayerLabel}</span>
+                    <span className="text-base sm:text-lg font-bold">{dayName}</span>
                   </div>
                   <div className="flex items-baseline gap-1.5 font-latin tabular-nums text-[#006B1B]">
                     <span className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-none">
@@ -173,7 +176,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#006B1B] text-white">
                     <MapPin className="h-3.5 w-3.5" />
                   </span>
-                  <span className="truncate">{t.cityLabel}: {city.nameAr}</span>
+                  <span className="truncate">{t.cityLabel}: {cityLabelName}</span>
                 </button>
               </div>
 
@@ -354,34 +357,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     {t.downloadsTitle}
                   </p>
                   <p className="text-xs font-semibold text-[#006B1B]/80 truncate">
-                    {offlineCount > 0 ? `${offlineCount} offline` : t.downloadsSubEmpty}
+                    {offlineCount > 0 ? `${offlineCount} ${t.offlineFilesCount}` : t.downloadsSubEmpty}
                   </p>
                 </div>
               </div>
               <ChevronLeft className={`h-5 w-5 text-[#006B1B] shrink-0 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} />
             </button>
-
-            {/* Developer Contact Card */}
-            <div className="rounded-[22px] glass-soft-mint p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#006B1B]">{t.developerContact}</p>
-                <p className="text-sm font-extrabold text-[#004d14] font-latin truncate">
-                  09133584293
-                </p>
-                <p className="text-xs font-medium text-[#004d14]/80 font-latin truncate">
-                  itsmaipainttech@gmail.com
-                </p>
-              </div>
-              <a
-                href="https://wa.me/2349133584293"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-11 items-center gap-2 rounded-full bg-[#006B1B] px-4 text-xs font-bold text-white shadow hover:bg-[#004d14] transition shrink-0"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>WhatsApp</span>
-              </a>
-            </div>
           </div>
         </div>
       </div>

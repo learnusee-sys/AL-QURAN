@@ -109,15 +109,22 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.65);
 }
 
-/* Authentic Tajweed Color Rules */
-.tj-ghn { color: #16a34a; font-weight: 600; } /* Ghunnah */
-.tj-ikhf, .tj-ikhf_shfw { color: #d97706; } /* Ikhfa */
-.tj-idgh_ghn, .tj-idgh_wo_ghn, .tj-idghm_shfw, .tj-idgh_mutajanisayn, .tj-idgh_mutaqaribayn { color: #7c3aed; } /* Idgham */
-.tj-iqlb { color: #0284c7; } /* Iqlab */
-.tj-qlq { color: #dc2626; font-weight: 600; } /* Qalqalah */
-.tj-madda_necessary, .tj-madda_obligatory { color: #b91c1c; } /* Heavy Madd */
-.tj-madda_permissible, .tj-madda_normal { color: #ea580c; } /* Madd */
-.tj-ham_wasl, .tj-slnt, .tj-laam_shamsiyah { color: #94a3b8; } /* Silent / Wasl */
+/* Organized Dar Al-Ma'rifah (مصحف التجويد) Print-Grade Color Rules — NO synthetic bold */
+.tj-ghn { color: #15803d; } /* Ghunnah */
+.tj-ikhf, .tj-ikhf_shfw, .tj-iqlb { color: #0369a1; } /* Ikhfa & Iqlab */
+.tj-idgh_ghn, .tj-idgh_wo_ghn, .tj-idghm_shfw, .tj-idgh_mutajanisayn, .tj-idgh_mutaqaribayn { color: #6d28d9; } /* Idgham */
+.tj-qlq { color: #0e7490; } /* Qalqalah */
+.tj-madda_necessary, .tj-madda_obligatory { color: #b91c1c; } /* Heavy Madd (4-6) */
+.tj-madda_permissible, .tj-madda_normal { color: #c2410c; } /* Natural/Permissible Madd */
+.tj-ham_wasl, .tj-slnt, .tj-laam_shamsiyah { color: #9ca3af; } /* Silent / Wasl / Shamsiyah */
+
+.mushaf-night .tj-ghn { color: #4ade80; }
+.mushaf-night .tj-ikhf, .mushaf-night .tj-ikhf_shfw, .mushaf-night .tj-iqlb { color: #38bdf8; }
+.mushaf-night .tj-idgh_ghn, .mushaf-night .tj-idgh_wo_ghn, .mushaf-night .tj-idghm_shfw, .mushaf-night .tj-idgh_mutajanisayn, .mushaf-night .tj-idgh_mutaqaribayn { color: #c084fc; }
+.mushaf-night .tj-qlq { color: #22d3ee; }
+.mushaf-night .tj-madda_necessary, .mushaf-night .tj-madda_obligatory { color: #f87171; }
+.mushaf-night .tj-madda_permissible, .mushaf-night .tj-madda_normal { color: #fb923c; }
+.mushaf-night .tj-ham_wasl, .mushaf-night .tj-slnt, .mushaf-night .tj-laam_shamsiyah { color: #64748b; }
 
 /* Animated Splash Screen Keyframes (compositor-only: transform & opacity) */
 @keyframes splashSpinSlow {

@@ -4,7 +4,6 @@ import {
   ChevronRight,
   Clock,
   Copy,
-  Download,
   Globe,
   HardDrive,
   Headphones,
@@ -14,7 +13,6 @@ import {
   Palette,
   Radio,
   RotateCcw,
-  Smartphone,
   Sparkles,
   Sun,
   Trash2,
@@ -29,7 +27,6 @@ import {
 import { LANGUAGE_OPTIONS, Translations } from '../i18n';
 import { PRAYER_METHOD_OPTIONS } from '../utils/prayerTimes';
 import { ADHAN_LIST } from '../data/adhans';
-import { usePWAInstall } from '../hooks/usePWA';
 
 interface SettingsViewProps {
   onBack: () => void;
@@ -83,8 +80,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onOpenDownloads,
   t,
 }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [copiedField, setCopiedField] = useState<'phone' | 'email' | null>(null);
 
   const copyText = (text: string, field: 'phone' | 'email') => {
@@ -94,16 +89,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   const fontOptions: Array<{ id: QuranFontId; label: string; cls: string }> = [
-    { id: 'kfgqpc', label: 'KFGQPC حفص (مجمع الملك فهد)', cls: 'font-quran-kfgqpc' },
+    { id: 'kfgqpc', label: settings.language === 'ar' ? 'KFGQPC حفص (مجمع الملك فهد)' : 'KFGQPC Uthmani Hafs', cls: 'font-quran-kfgqpc' },
     { id: 'amiri', label: 'Amiri Quran', cls: 'font-quran-amiri' },
     { id: 'scheherazade', label: 'Scheherazade New', cls: 'font-quran-scheherazade' },
   ];
 
   const themeOptions: Array<{ id: MushafThemeId; label: string; swatch: string }> = [
-    { id: 'cream', label: 'كريمي / Cream', swatch: 'bg-[#fcf8ec] border-[#006B1B]/30' },
-    { id: 'white', label: 'أبيض / White', swatch: 'bg-white border-emerald-200' },
-    { id: 'mint', label: 'نعناعي / Mint', swatch: 'bg-[#dcfce7] border-[#006B1B]/30' },
-    { id: 'night', label: 'ليلي / Night', swatch: 'bg-[#0b1f13] border-emerald-700' },
+    { id: 'cream', label: t.themeCream, swatch: 'bg-[#fcf8ec] border-[#006B1B]/30' },
+    { id: 'white', label: t.themeWhite, swatch: 'bg-white border-emerald-200' },
+    { id: 'mint', label: t.themeMint, swatch: 'bg-[#dcfce7] border-[#006B1B]/30' },
+    { id: 'night', label: t.themeNight, swatch: 'bg-[#0b1f13] border-emerald-700' },
   ];
 
   return (
@@ -113,7 +108,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             onClick={onBack}
             className="flex h-10 w-10 items-center justify-center rounded-full text-[#004d14] hover:bg-white/40 transition"
-            aria-label="رجوع"
+            aria-label={t.backLabel}
           >
             <ChevronRight className={`h-6 w-6 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} strokeWidth={2.6} />
           </button>
@@ -368,13 +363,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Hijri Date Offset */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between text-xs font-bold text-[#006B1B]">
-              <span>
-                {settings.language === 'ar'
-                  ? 'تعديل التاريخ الهجري (أيام)'
-                  : settings.language === 'ha'
-                  ? 'Gyaran Kwanan Watan Hijira'
-                  : 'Hijri Date Adjustment (Days)'}
-              </span>
+              <span>{t.hijriOffsetLabel}</span>
               <span className="font-latin text-[#004d14]">
                 {settings.hijriOffsetDays > 0
                   ? `+${settings.hijriOffsetDays}`
@@ -404,11 +393,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {/* Default Azan Voice (3 Authentic Azans) */}
           <div className="space-y-2 pt-1">
             <p className="text-xs font-bold text-[#006B1B]">
-              {settings.language === 'ar'
-                ? 'صوت الأذان الافتراضي (3 أصوات)'
-                : settings.language === 'ha'
-                ? 'Kiran Sallah na Asali (Azan 3)'
-                : 'Default Azan Voice (3 Options)'}
+              {t.defaultAzanLabel}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {ADHAN_LIST.map((a) => {
@@ -440,35 +425,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <MapPin className="h-5 w-5 text-[#006B1B]" />
               <div>
                 <p className="text-xs font-bold text-[#004d14]">{t.locationSetting}</p>
-                <p className="text-xs font-semibold text-[#006B1B]">{city.nameAr}</p>
+                <p className="text-xs font-semibold text-[#006B1B]">
+                  {settings.language === 'ar' ? city.nameAr : city.nameEn}
+                </p>
               </div>
             </div>
             <span className="text-xs font-extrabold text-[#006B1B]">{t.change}</span>
           </button>
         </section>
 
-        {/* 5. STORAGE, PWA INSTALL & RESET */}
+        {/* 5. STORAGE & RESET (No PWA Install button inside app) */}
         <section className="rounded-[24px] bg-white/92 p-5 shadow-sm border border-white space-y-3">
           <div className="flex items-center gap-2 text-[#004d14]">
-            <Smartphone className="h-5 w-5 text-[#006B1B]" />
-            <h3 className="text-base font-extrabold">PWA & Native Android APK</h3>
+            <HardDrive className="h-5 w-5 text-[#006B1B]" />
+            <h3 className="text-base font-extrabold">{t.storageSectionTitle}</h3>
           </div>
-
-          {!isInstalled && (
-            <button
-              onClick={() => {
-                if (isInstallable) {
-                  void install();
-                } else {
-                  setShowIOSGuide(true);
-                }
-              }}
-              className="w-full flex items-center justify-center gap-2 rounded-full btn-emerald-primary py-3 text-sm font-extrabold text-white shadow hover:brightness-105 transition"
-            >
-              <Download className="h-4 w-4" />
-              <span>{t.installPwa}</span>
-            </button>
-          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
             <button
@@ -495,20 +466,20 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
           <p className="text-[11px] leading-relaxed text-slate-600 flex items-center gap-1.5">
             <Radio className="h-3.5 w-3.5 text-[#006B1B] shrink-0" />
-            <span>GitHub Actions builds the native Android APK automatically on every push.</span>
+            <span>{t.apkBuildHint}</span>
           </p>
         </section>
 
-        {/* 6. DEVELOPER CONTACT INFO */}
+        {/* 6. DEVELOPER CONTACT INFO (ONLY in Settings) */}
         <div className="rounded-[26px] hero-emerald-card text-white p-5 sm:p-6 shadow-lg space-y-3.5">
           <div>
-            <p className="text-xs font-bold text-emerald-200">Developer Contact Info</p>
+            <p className="text-xs font-bold text-emerald-200">{t.devContactSubtitle}</p>
             <h3 className="text-xl font-extrabold mt-0.5">{t.developerContact}</h3>
           </div>
 
           <div className="rounded-2xl bg-white/15 backdrop-blur p-3.5 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-emerald-100">WhatsApp Number</p>
+              <p className="text-[11px] font-bold text-emerald-100">{t.whatsappLabel}</p>
               <p className="font-latin text-lg font-extrabold tracking-wide" dir="ltr">
                 {WHATSAPP_DISPLAY}
               </p>
@@ -517,7 +488,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={() => copyText(WHATSAPP_DISPLAY, 'phone')}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition"
-                aria-label="نسخ رقم الواتساب"
+                aria-label={t.whatsappLabel}
               >
                 {copiedField === 'phone' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -535,7 +506,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="rounded-2xl bg-white/15 backdrop-blur p-3.5 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-emerald-100">Gmail</p>
+              <p className="text-[11px] font-bold text-emerald-100">{t.gmailLabel}</p>
               <p className="font-latin text-sm sm:text-base font-extrabold truncate" dir="ltr">
                 {DEV_EMAIL}
               </p>
@@ -544,7 +515,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <button
                 onClick={() => copyText(DEV_EMAIL, 'email')}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 hover:bg-white/30 transition"
-                aria-label="نسخ البريد الإلكتروني"
+                aria-label={t.gmailLabel}
               >
                 {copiedField === 'email' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -559,39 +530,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
       </main>
-
-      {showIOSGuide && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-extrabold text-[#004d14]">
-              {isIOS ? 'iPhone / iPad PWA' : 'Android / Browser PWA Install'}
-            </h3>
-            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-              {isIOS ? (
-                <>
-                  1. Tap <strong>Share</strong> in Safari.
-                  <br />
-                  2. Tap <strong>Add to Home Screen</strong>.
-                </>
-              ) : (
-                <>
-                  1. Open the app URL directly in <strong>Google Chrome</strong>.
-                  <br />
-                  2. Tap the <strong>⋮ Menu</strong> button at the top right.
-                  <br />
-                  3. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.
-                </>
-              )}
-            </p>
-            <button
-              onClick={() => setShowIOSGuide(false)}
-              className="mt-4 w-full rounded-full bg-[#006B1B] py-2.5 text-sm font-bold text-white"
-            >
-              OK
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

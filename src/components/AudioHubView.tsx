@@ -11,7 +11,8 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { AudioTrack, ReciterInfo, RiwayahInfo, SurahInfo } from '../types';
+import { AppLanguage, AudioTrack, ReciterInfo, RiwayahInfo, SurahInfo } from '../types';
+import { Translations } from '../i18n';
 import {
   buildSurahAudioUrl,
   isSurahAvailableForReciter,
@@ -33,6 +34,8 @@ interface AudioHubViewProps {
   downloadProgress: Record<string, number>;
   onDownloadTrack: (track: AudioTrack) => void;
   onBatchDownload: (tracks: AudioTrack[]) => void;
+  t: Translations;
+  language: AppLanguage;
 }
 
 const SURAHS = surahDataRaw as SurahInfo[];
@@ -51,6 +54,8 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
   downloadProgress,
   onDownloadTrack,
   onBatchDownload,
+  t,
+  language,
 }) => {
   const [search, setSearch] = useState('');
   const [showAllRiwayat, setShowAllRiwayat] = useState(true);
@@ -114,19 +119,19 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
             <button
               onClick={onBack}
               className="flex h-10 w-10 items-center justify-center rounded-full text-[#004d14] hover:bg-white/40 transition"
-              aria-label="رجوع"
+              aria-label={t.backLabel}
             >
-              <ChevronRight className="h-6 w-6" strokeWidth={2.6} />
+              <ChevronRight className={`h-6 w-6 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} strokeWidth={2.6} />
             </button>
-            <div className="text-center">
-              <h1 className="text-xl sm:text-2xl font-extrabold text-[#004d14]">
-                الاستماع للقرآن الكريم
+            <div className="text-center min-w-0 px-2">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#004d14] truncate">
+                {t.audioTitle}
               </h1>
-              <p className="text-xs font-bold text-[#006B1B]">
-                ٢٠ رواية معتمدة · ١٥ قارئاً مشهوراً لحفص · تحميل سريع أوفلاين
+              <p className="text-xs font-bold text-[#006B1B] truncate">
+                {t.audioSub}
               </p>
             </div>
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/50 text-[#006B1B]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/50 text-[#006B1B]">
               <Headphones className="h-5 w-5" />
             </div>
           </div>
@@ -135,13 +140,13 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
           <div className="mt-2">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-extrabold text-[#004d14]">
-                ١. اختر الرواية ({riwayat.length} رواية متواترة)
+                {t.chooseRiwayah} ({riwayat.length})
               </span>
               <button
                 onClick={() => setShowAllRiwayat((v) => !v)}
                 className="text-xs font-bold text-[#004d14] underline"
               >
-                {showAllRiwayat ? 'إخفاء القائمة' : 'عرض الكل'}
+                {showAllRiwayat ? t.hideList : t.viewAll}
               </button>
             </div>
 
@@ -188,7 +193,7 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
             <div className="flex items-center gap-2">
               <UserCheck className="h-5 w-5 text-[#006B1B]" />
               <h2 className="text-sm sm:text-base font-extrabold text-[#004d14]">
-                ٢. القراء المتاحون لرواية {selectedRiwayah.rawiAr} ({selectedRiwayah.reciters.length})
+                {t.recitersForRiwayah} {language === 'ar' ? selectedRiwayah.rawiAr : selectedRiwayah.nameEn} ({selectedRiwayah.reciters.length})
               </h2>
             </div>
             <span className="hidden sm:inline text-xs font-semibold text-[#006B1B]">
@@ -222,7 +227,7 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
                       active ? 'text-white/90' : 'text-slate-500'
                     }`}
                   >
-                    {rec.surahTotal} سورة متاحة
+                    {rec.surahTotal} {t.surahsAvailable}
                   </p>
                 </button>
               );
@@ -232,9 +237,12 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
           {/* Fast Per-Reciter Offline Download Actions */}
           <div className="mt-3 pt-3 border-t border-emerald-100 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-bold text-[#004d14]">
-              القارئ المختار: <span className="text-[#006B1B]">{selectedReciter.nameAr}</span>
+              {t.selectedReciterLabel}:{' '}
+              <span className="text-[#006B1B]">
+                {language === 'ar' ? selectedReciter.nameAr : selectedReciter.nameEn}
+              </span>
               <span className="ms-2 rounded-full bg-[#dcfce7] px-2 py-0.5 text-[10px] font-extrabold text-[#006B1B] font-latin">
-                {downloadedCountForReciter}/{availableSurahs.length} Offline
+                {downloadedCountForReciter}/{availableSurahs.length} {t.offlineBadge}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -243,14 +251,14 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf2] border border-emerald-200 px-3.5 py-2 text-xs font-extrabold text-[#006B1B] hover:bg-[#dcfce7] transition active:scale-95"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>تحميل جزء عمّ</span>
+                <span>{t.downloadJuzAmma}</span>
               </button>
               <button
                 onClick={handleDownloadAllForReciter}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#006B1B] px-4 py-2 text-xs font-extrabold text-white shadow hover:bg-[#004d14] transition active:scale-95"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>تحميل الكل ({availableSurahs.length}) · سريع 6x</span>
+                <span>{t.downloadAllLabel} ({availableSurahs.length}) · 6x</span>
               </button>
             </div>
           </div>
@@ -260,18 +268,24 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
         <section className="rounded-[26px] bg-white shadow-sm overflow-hidden">
           <div className="p-4 border-b border-gray-100 flex items-center justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-700/60" />
+              <Search
+                className={`absolute ${
+                  t.dir === 'rtl' ? 'right-3.5' : 'left-3.5'
+                } top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-700/60`}
+              />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ابحث عن سورة للاستماع أو التحميل..."
-                className="w-full rounded-full bg-[#f0fdf4] border border-emerald-200/70 py-2 pr-10 pl-4 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#006B1B]/30"
+                placeholder={t.searchAudioPlaceholder}
+                className={`w-full rounded-full bg-[#f0fdf4] border border-emerald-200/70 py-2 ${
+                  t.dir === 'rtl' ? 'pr-10 pl-4' : 'pl-10 pr-4'
+                } text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#006B1B]/30`}
               />
             </div>
             <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-[#006B1B] whitespace-nowrap">
               <Sparkles className="h-3.5 w-3.5" />
-              {selectedReciter.surahTotal} سورة
+              {selectedReciter.surahTotal} {t.surahWord}
             </span>
           </div>
 
@@ -302,9 +316,9 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
                         heightClass="h-8 sm:h-10"
                       />
                       <p className="text-[11px] font-semibold text-slate-500 truncate mt-0.5">
-                        {s.englishName} · {s.numberOfAyahs} آية
-                        {isDownloaded && ' · محفوظة أوفلاين ✓'}
-                        {!available && ' · غير متوفرة لهذا القارئ'}
+                        {s.englishName} · {s.numberOfAyahs} {t.ayahWord}
+                        {isDownloaded && ` · ${t.savedLabel} ✓`}
+                        {!available && ` · ${t.unavailableForReciter}`}
                       </p>
                     </div>
                   </div>
@@ -319,7 +333,7 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
                           ? 'bg-[#dcfce7] text-[#006B1B]'
                           : 'bg-slate-100 text-slate-700 hover:bg-emerald-100 hover:text-[#006B1B]'
                       }`}
-                      title={isDownloaded ? 'تم التحميل أوفلاين' : 'تحميل للاستماع أوفلاين'}
+                      title={isDownloaded ? t.savedLabel : t.downloadLabel}
                     >
                       {pct !== undefined ? (
                         <span className="inline-flex items-center gap-1 font-latin tabular-nums">
@@ -342,7 +356,7 @@ export const AudioHubView: React.FC<AudioHubViewProps> = ({
                           ? 'bg-[#004d14] text-white shadow-md'
                           : 'bg-[#006B1B] text-white hover:bg-[#004d14]'
                       }`}
-                      aria-label={isCurrent && isPlaying ? 'إيقاف مؤقت' : 'تشغيل'}
+                      aria-label={isCurrent && isPlaying ? t.pauseLabel : t.playLabel}
                     >
                       {isCurrent && isPlaying ? (
                         <Pause className="h-4 w-4 fill-current" />

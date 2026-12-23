@@ -46,3 +46,13 @@ export function getCardinalDirectionAr(deg: number): string {
   const dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
   return dirs[Math.round(deg / 45) % 8];
 }
+
+export function getCardinalDirection(deg: number, lang: 'ar' | 'ha' | 'en' | 'fr' = 'ar'): string {
+  const map: Record<'ar' | 'ha' | 'en' | 'fr', string[]> = {
+    ar: ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'],
+    ha: ['Arewa', 'Arewa maso Gabas', 'Gabas', 'Kudu maso Gabas', 'Kudu', 'Kudu maso Yamma', 'Yamma', 'Arewa maso Yamma'],
+    en: ['North', 'North-East', 'East', 'South-East', 'South', 'South-West', 'West', 'North-West'],
+    fr: ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ouest', 'Ouest', 'Nord-Ouest'],
+  };
+  return (map[lang] || map.ar)[Math.round(deg / 45) % 8];
+}

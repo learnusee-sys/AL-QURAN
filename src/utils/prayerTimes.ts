@@ -134,6 +134,16 @@ export function getArabicDayName(date: Date): string {
   return days[date.getDay()];
 }
 
+export function getDayName(date: Date, lang: 'ar' | 'ha' | 'en' | 'fr' = 'ar'): string {
+  const map: Record<'ar' | 'ha' | 'en' | 'fr', string[]> = {
+    ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+    ha: ['Lahadi', 'Litinin', 'Talata', 'Laraba', 'Alhamis', 'Jumma’a', 'Asabar'],
+    en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    fr: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'],
+  };
+  return (map[lang] || map.ar)[date.getDay()];
+}
+
 export const PRAYER_METHOD_OPTIONS: Array<{ id: PrayerMethodId; labelAr: string; labelEn: string }> = [
   { id: 'mwl', labelAr: 'رابطة العالم الإسلامي (MWL)', labelEn: 'Muslim World League (MWL)' },
   { id: 'umm_al_qura', labelAr: 'أم القرى - مكة المكرمة', labelEn: 'Umm Al-Qura (Makkah)' },

@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Compass, Crosshair, MapPin, Navigation, Smartphone } from 'lucide-react';
-import { CityLocation } from '../types';
+import { AppLanguage, CityLocation } from '../types';
+import { Translations } from '../i18n';
 import {
   calculateDistanceToKaabaKm,
   calculateQiblaBearing,
-  getCardinalDirectionAr,
+  getCardinalDirection,
 } from '../utils/qibla';
 
 interface QiblaViewProps {
@@ -13,6 +14,8 @@ interface QiblaViewProps {
   onDetectGPS: () => void;
   onOpenCityPicker: () => void;
   gpsLoading: boolean;
+  t: Translations;
+  language: AppLanguage;
 }
 
 export const QiblaView: React.FC<QiblaViewProps> = ({
@@ -21,6 +24,8 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
   onDetectGPS,
   onOpenCityPicker,
   gpsLoading,
+  t,
+  language,
 }) => {
   const [deviceHeading, setDeviceHeading] = useState<number>(0);
   const [sensorActive, setSensorActive] = useState(false);
@@ -46,20 +51,20 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
       requestPermission?: () => Promise<'granted' | 'denied'>;
     };
     if (!DOE) {
-      setSensorMsg('المتصفح الحالي لا يدعم مستشعر البوصلة، استخدم المؤشر اليدوي أدناه.');
+      setSensorMsg(t.compassUnsupported);
       return;
     }
     try {
       if (typeof DOE.requestPermission === 'function') {
         const res = await DOE.requestPermission();
         if (res !== 'granted') {
-          setSensorMsg('تم رفض صلاحية البوصلة. يمكنك استخدام شريط التوجيه اليدوي.');
+          setSensorMsg(t.compassDenied);
           return;
         }
       }
       setSensorActive(true);
     } catch {
-      setSensorMsg('تعذر تفعيل المستشعر. استخدم شريط التوجيه اليدوي أدناه.');
+      setSensorMsg(t.compassError);
     }
   };
 
@@ -84,16 +89,16 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
           <button
             onClick={onBack}
             className="flex h-10 w-10 items-center justify-center rounded-full text-[#004d14] hover:bg-white/40 transition"
-            aria-label="رجوع"
+            aria-label={t.backLabel}
           >
-            <ChevronRight className="h-6 w-6" strokeWidth={2.6} />
+            <ChevronRight className={`h-6 w-6 ${t.dir === 'ltr' ? 'rotate-180' : ''}`} strokeWidth={2.6} />
           </button>
           <div className="text-center">
             <h1 className="text-xl sm:text-2xl font-extrabold text-[#004d14]">
-              بوصلة واتجاه القبلة
+              {t.qiblaPageTitle}
             </h1>
             <p className="text-xs font-bold text-[#006B1B]">
-              تحديد دقيق لاتجاه الكعبة المشرفة (مكة المكرمة)
+              {t.qiblaPageSub}
             </p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/50 text-[#006B1B]">
@@ -110,7 +115,7 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
             className="inline-flex items-center gap-2 text-sm font-extrabold text-[#004d14] hover:text-[#006B1B]"
           >
             <MapPin className="h-5 w-5 text-[#006B1B]" />
-            <span>{city.nameAr}</span>
+            <span>{language === 'ar' ? city.nameAr : city.nameEn}</span>
           </button>
           <button
             onClick={onDetectGPS}
@@ -118,7 +123,7 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
             className="inline-flex items-center gap-1.5 rounded-full bg-[#006B1B] px-4 py-2 text-xs font-bold text-white shadow hover:bg-[#004d14] transition disabled:opacity-60"
           >
             <Crosshair className="h-4 w-4" />
-            <span>{gpsLoading ? 'جاري التحديد...' : 'تحديد موقعي GPS'}</span>
+            <span>{gpsLoading ? t.locating : t.gpsDetect}</span>
           </button>
         </div>
 
@@ -132,8 +137,8 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
             }`}
           >
             {isAligned
-              ? 'أنت الآن متجه نحو القبلة المشرفة ✓'
-              : `انحرف بمقدار ${Math.round(deviation)}° نحو اتجاه الكعبة`}
+              ? t.alignedQibla
+              : t.turnDegLabel.replace('{deg}', String(Math.round(deviation)))}
           </div>
 
           <div className="relative flex h-64 w-64 sm:h-80 sm:w-80 items-center justify-center">
@@ -192,19 +197,19 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
           {/* Numeric Qibla Bearing & Distance */}
           <div className="mt-6 grid grid-cols-3 gap-3 w-full max-w-md text-center">
             <div className="rounded-2xl bg-[#f0fdf4] p-3">
-              <p className="text-[11px] font-bold text-[#006B1B]">زاوية القبلة</p>
+              <p className="text-[11px] font-bold text-[#006B1B]">{t.qiblaAngleLabel}</p>
               <p className="mt-0.5 font-latin tabular-nums text-lg font-extrabold text-[#004d14]">
                 {qiblaBearing}°
               </p>
             </div>
             <div className="rounded-2xl bg-[#f0fdf4] p-3">
-              <p className="text-[11px] font-bold text-[#006B1B]">الاتجاه</p>
+              <p className="text-[11px] font-bold text-[#006B1B]">{t.directionLabel}</p>
               <p className="mt-0.5 text-sm sm:text-base font-extrabold text-[#004d14]">
-                {getCardinalDirectionAr(qiblaBearing)}
+                {getCardinalDirection(qiblaBearing, language)}
               </p>
             </div>
             <div className="rounded-2xl bg-[#f0fdf4] p-3">
-              <p className="text-[11px] font-bold text-[#006B1B]">المسافة للكعبة</p>
+              <p className="text-[11px] font-bold text-[#006B1B]">{t.distanceLabel}</p>
               <p className="mt-0.5 font-latin tabular-nums text-lg font-extrabold text-[#004d14]">
                 {distanceKm} <span className="text-xs">km</span>
               </p>
@@ -219,7 +224,7 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
                 className="w-full flex items-center justify-center gap-2 rounded-full btn-emerald-primary py-3 text-sm font-extrabold text-white shadow hover:brightness-105 transition"
               >
                 <Smartphone className="h-4 w-4" />
-                <span>تفعيل مستشعر البوصلة المباشر (للهواتف)</span>
+                <span>{t.enableCompassBtn}</span>
               </button>
             )}
 
@@ -231,7 +236,7 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
 
             <div className="rounded-2xl bg-[#f4fdf7] px-4 py-3 border border-emerald-100">
               <div className="flex items-center justify-between text-xs font-bold text-[#004d14] mb-1.5">
-                <span>معايرة اتجاه الهاتف يدوياً (الشَّمال)</span>
+                <span>{t.manualCalibrateLabel}</span>
                 <span className="font-latin tabular-nums text-[#006B1B]">
                   {Math.round(deviceHeading)}°
                 </span>
@@ -246,7 +251,7 @@ export const QiblaView: React.FC<QiblaViewProps> = ({
                   setDeviceHeading(Number(e.target.value));
                 }}
                 className="w-full accent-[#006B1B]"
-                aria-label="معايرة اتجاه البوصلة"
+                aria-label={t.manualCalibrateLabel}
               />
             </div>
           </div>

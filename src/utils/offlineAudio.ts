@@ -115,17 +115,20 @@ async function fetchAudioBlobTurbo(
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 4500);
-    const head = await fetch(url, {
-      method: 'HEAD',
-      mode: 'cors',
-      signal: controller.signal,
-    });
-    window.clearTimeout(timer);
-    if (head.ok) {
-      totalSize = Number(head.headers.get('content-length') || 0);
-      const acceptRanges = (head.headers.get('accept-ranges') || '').toLowerCase();
-      supportsRanges = acceptRanges.includes('bytes');
-      contentType = head.headers.get('content-type') || 'audio/mpeg';
+    try {
+      const head = await fetch(url, {
+        method: 'HEAD',
+        mode: 'cors',
+        signal: controller.signal,
+      });
+      if (head.ok) {
+        totalSize = Number(head.headers.get('content-length') || 0);
+        const acceptRanges = (head.headers.get('accept-ranges') || '').toLowerCase();
+        supportsRanges = acceptRanges.includes('bytes');
+        contentType = head.headers.get('content-type') || 'audio/mpeg';
+      }
+    } finally {
+      window.clearTimeout(timer);
     }
   } catch {
     // HEAD blocked or slow — continue with standard fetch below
@@ -152,12 +155,8 @@ async function fetchAudioBlobTurbo(
           mode: 'cors',
           headers: { Range: `bytes=${start}-${end}` },
         });
-        if (res.status !== 206 && res.status !== 200) {
+        if (res.status !== 206) {
           throw new Error(`Range HTTP ${res.status}`);
-        }
-        // If server ignored Range and returned full 200 on first part, abort multi-range fallback
-        if (idx > 0 && res.status === 200) {
-          throw new Error('Server returned full body instead of 206');
         }
 
         if (res.body && onProgress) {
@@ -272,7 +271,9 @@ export async function removeOfflineTrack(key: string): Promise<void> {
   const all = getOfflineRecords();
   const target = all[key];
   if (!target) return;
-  if (typeof caches !== 'undefined') {
+  delete all[key];
+  const stillReferenced = Object.values(all).some((r) => r.url === target.url);
+  if (!stillReferenced && typeof caches !== 'undefined') {
     try {
       const cache = await caches.open(AUDIO_CACHE_NAME);
       await cache.delete(target.url);
@@ -280,7 +281,6 @@ export async function removeOfflineTrack(key: string): Promise<void> {
       // Ignore cache delete errors
     }
   }
-  delete all[key];
   saveOfflineRecords(all);
 }
 

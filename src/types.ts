@@ -127,6 +127,14 @@ export interface ReadingProgress {
   updatedAt: number;
 }
 
+export interface BookmarkItem {
+  id: string; // e.g. "2:255"
+  surahNumber: number;
+  page: number;
+  ayahNumber: number;
+  createdAt: number;
+}
+
 export type AppLanguage = 'ar' | 'ha' | 'en' | 'fr';
 export type QuranFontId = 'kfgqpc' | 'amiri' | 'scheherazade';
 export type MushafThemeId = 'cream' | 'white' | 'mint' | 'night';

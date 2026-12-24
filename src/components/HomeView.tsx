@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Bookmark,
   Clock,
   Compass,
   Download,
@@ -10,18 +11,24 @@ import {
   Sparkles,
   ChevronLeft,
 } from 'lucide-react';
-import { AppSettings, AppView, CityLocation, ReadingProgress } from '../types';
+import { AppSettings, AppView, BookmarkItem, CityLocation, ReadingProgress, SurahInfo } from '../types';
 import { Translations } from '../i18n';
 import { computePrayerTimes, getDayName, getNextPrayer } from '../utils/prayerTimes';
 import { IslamicCalendarCard } from './IslamicCalendarCard';
 import { AnimatedQuranRehal } from './AnimatedQuranRehal';
 import { BismillahCalligraphy } from './BismillahCalligraphy';
+import { SurahCalligraphy } from './SurahCalligraphy';
+import surahDataRaw from '../data/surahList.json';
+
+const SURAHS = surahDataRaw as SurahInfo[];
 
 interface HomeViewProps {
   onNavigate: (view: AppView) => void;
   city: CityLocation;
   onSelectCityClick: () => void;
   progress: ReadingProgress;
+  bookmarks: BookmarkItem[];
+  onOpenBookmark: (surahNumber: number, page: number) => void;
   offlineCount: number;
   lastSurahNameAr: string;
   settings: AppSettings;
@@ -77,11 +84,25 @@ export const HomeView: React.FC<HomeViewProps> = ({
   city,
   onSelectCityClick,
   progress,
+  bookmarks,
+  onOpenBookmark,
   offlineCount,
   lastSurahNameAr,
   settings,
   t,
 }) => {
+  const lastSurahInfo = useMemo(
+    () => SURAHS.find((s) => s.number === progress.surahNumber) || SURAHS[0],
+    [progress.surahNumber]
+  );
+  const continueLabel =
+    settings.language === 'ar'
+      ? 'متابعة القراءة'
+      : settings.language === 'ha'
+      ? 'Inda Ka Tsaya'
+      : settings.language === 'fr'
+      ? 'Continuer la lecture'
+      : 'Continue Reading';
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -255,27 +276,68 @@ export const HomeView: React.FC<HomeViewProps> = ({
               t={t}
             />
 
-            {/* Bottom Progress Summary Card (Screenshot 3 exact match) */}
+            {/* Clear Last Read Shortcut Card: Surah + Exact Page + Ayah */}
             <button
-              onClick={() => onNavigate('reader')}
-              className="mt-4 w-full flex items-center justify-between gap-4 rounded-[22px] glass-soft-mint px-5 py-4 text-start shadow-sm hover:bg-[#b5ebd0]/80 transition active:scale-[0.99]"
+              onClick={() => onOpenBookmark(progress.surahNumber, progress.page)}
+              className="mt-4 w-full flex items-center justify-between gap-4 rounded-[22px] glass-soft-mint px-5 py-4 text-start shadow-sm hover:bg-[#b5ebd0]/80 transition active:scale-[0.99] border border-white/60"
             >
-              <div className="flex flex-col gap-1.5 text-[#004d14]">
-                <div className="flex items-center gap-3 text-base sm:text-lg font-extrabold">
-                  <span className="min-w-[6.5rem]">{t.currentPage}</span>
-                  <span className="font-latin tabular-nums text-[#006B1B] text-xl">{progress.page}</span>
-                  <span className="text-sm font-bold text-[#004d14]/80">{t.of604}</span>
+              <div className="flex flex-col gap-1.5 text-[#004d14] min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#006B1B]">
+                  <Bookmark className="h-3.5 w-3.5 fill-[#006B1B]" />
+                  <span>{continueLabel}</span>
                 </div>
-                <div className="flex items-center gap-3 text-base sm:text-lg font-extrabold">
-                  <span className="min-w-[6.5rem]">{t.previousReading}</span>
-                  <span className="font-latin tabular-nums text-[#006B1B] text-xl">
-                    {progress.previousReadingVerses}
+                <div className="flex items-center gap-2 min-w-0">
+                  <SurahCalligraphy
+                    surahNumber={lastSurahInfo.number}
+                    label={lastSurahInfo.name}
+                    className="text-[#004d14] shrink-0"
+                    heightClass="h-7 sm:h-8"
+                  />
+                  <span className="text-xs sm:text-sm font-bold text-[#006B1B] truncate">
+                    {settings.language === 'ar' ? '' : lastSurahInfo.englishName}
                   </span>
-                  <span className="text-sm font-bold text-[#004d14]/80">{t.ofVerses}</span>
+                </div>
+                <div className="flex items-center gap-3 text-xs sm:text-sm font-extrabold text-[#004d14]/90 flex-wrap">
+                  <span>
+                    {t.pageWord}{' '}
+                    <span className="font-latin tabular-nums text-[#006B1B] text-base">
+                      {progress.page}
+                    </span>{' '}
+                    <span className="opacity-75">{t.of604}</span>
+                  </span>
+                  <span>·</span>
+                  <span>
+                    {t.ayahWord}{' '}
+                    <span className="font-latin tabular-nums text-[#006B1B] text-base">
+                      {progress.ayahNumber}
+                    </span>
+                  </span>
                 </div>
               </div>
               <RehalSmallIcon className="h-14 w-14 sm:h-16 sm:w-16 shrink-0" />
             </button>
+
+            {/* Quick Saved Bookmarks Chips */}
+            {bookmarks.length > 0 && (
+              <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+                {bookmarks.slice(0, 5).map((bm) => {
+                  const info = SURAHS.find((s) => s.number === bm.surahNumber);
+                  return (
+                    <button
+                      key={bm.id}
+                      onClick={() => onOpenBookmark(bm.surahNumber, bm.page)}
+                      className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/88 border border-emerald-200/80 px-3 py-1.5 text-xs font-extrabold text-[#004d14] shadow-sm hover:bg-white transition active:scale-95"
+                    >
+                      <Bookmark className="h-3 w-3 text-[#006B1B] fill-[#006B1B]" />
+                      <span>{info?.name || `${bm.surahNumber}`}</span>
+                      <span className="font-latin text-[#006B1B] tabular-nums">
+                        {t.pageWord} {bm.page}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Secondary Feature Hub Column */}

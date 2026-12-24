@@ -4,6 +4,7 @@ import {
   AppSettings,
   AppView,
   AudioTrack,
+  BookmarkItem,
   CityLocation,
   DEFAULT_SETTINGS,
   OfflineTrackRecord,
@@ -12,6 +13,7 @@ import {
   RiwayahInfo,
   SurahInfo,
 } from './types';
+import { preloadFullQuran } from './utils/quranLoader';
 import { TRANSLATIONS } from './i18n';
 import riwayatRaw from './data/riwayat.json';
 import surahDataRaw from './data/surahList.json';
@@ -59,6 +61,22 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [view, setView] = useState<AppView>('home');
   const [activeSurah, setActiveSurah] = useState<number>(1);
+  const [activePage, setActivePage] = useState<number | 'last' | null>(null);
+
+  // Silently preload the entire 604-page Quran (+ Tajweed) offline right on first launch
+  useEffect(() => {
+    void preloadFullQuran();
+  }, []);
+
+  // Persistent multi-bookmark state
+  const [bookmarks, setBookmarks] = useState<BookmarkItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('alquran_bookmarks_v1');
+      return saved ? (JSON.parse(saved) as BookmarkItem[]) : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Full persistent Settings including Language (AR / HA / EN / FR)
   const [settings, setSettings] = useState<AppSettings>(() => {
@@ -371,6 +389,9 @@ export default function App() {
 
   const handleUpdateProgress = useCallback((surahNumber: number, page: number, ayahNumber: number) => {
     setProgress((prev) => {
+      if (prev.surahNumber === surahNumber && prev.page === page && prev.ayahNumber === ayahNumber) {
+        return prev;
+      }
       const changed = prev.surahNumber !== surahNumber || prev.ayahNumber !== ayahNumber;
       const next: ReadingProgress = {
         surahNumber,
@@ -387,6 +408,45 @@ export default function App() {
       }
       return next;
     });
+  }, []);
+
+  const handleToggleBookmark = useCallback(
+    (surahNumber: number, page: number, ayahNumber: number) => {
+      const id = `${surahNumber}:${ayahNumber}`;
+      setBookmarks((prev) => {
+        const exists = prev.some((b) => b.id === id);
+        const next = exists
+          ? prev.filter((b) => b.id !== id)
+          : [{ id, surahNumber, page, ayahNumber, createdAt: Date.now() }, ...prev];
+        try {
+          localStorage.setItem('alquran_bookmarks_v1', JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        showToast(
+          exists
+            ? settings.language === 'ha'
+              ? 'An cire alamar tsaya'
+              : settings.language === 'ar'
+              ? 'تمت إزالة العلامة'
+              : 'Bookmark removed'
+            : settings.language === 'ha'
+            ? `✓ An ajiye alama: Shafi ${page} · Aya ${ayahNumber}`
+            : settings.language === 'ar'
+            ? `✓ تم حفظ العلامة: صفحة ${page} · آية ${ayahNumber}`
+            : `✓ Bookmarked: Page ${page} · Ayah ${ayahNumber}`
+        );
+        return next;
+      });
+      handleUpdateProgress(surahNumber, page, ayahNumber);
+    },
+    [handleUpdateProgress, settings.language, showToast]
+  );
+
+  const handleOpenBookmark = useCallback((surahNumber: number, page: number) => {
+    setActiveSurah(surahNumber);
+    setActivePage(page);
+    setView('reader');
   }, []);
 
   const handleSelectCity = (c: CityLocation) => {
@@ -521,6 +581,8 @@ export default function App() {
           city={city}
           onSelectCityClick={() => setShowCityModal(true)}
           progress={progress}
+          bookmarks={bookmarks}
+          onOpenBookmark={handleOpenBookmark}
           offlineCount={offlineKeys.size}
           lastSurahNameAr={lastSurahNameAr}
           settings={settings}
@@ -532,8 +594,9 @@ export default function App() {
         <SurahListView
           onBack={() => setView('home')}
           onOpenSettings={() => setView('settings')}
-          onSelectSurah={(num) => {
+          onSelectSurah={(num, page) => {
             setActiveSurah(num);
+            setActivePage(page ?? null);
             setView('reader');
           }}
           onQuickPlaySurah={(num) => playSurahByNumber(num)}
@@ -544,7 +607,11 @@ export default function App() {
       {view === 'reader' && (
         <QuranReaderView
           surahNumber={activeSurah}
-          onChangeSurah={(num) => setActiveSurah(num)}
+          initialPage={activePage}
+          onChangeSurah={(num, targetPage) => {
+            setActiveSurah(num);
+            setActivePage(targetPage ?? null);
+          }}
           onBack={() => setView('surahs')}
           riwayat={RIWAYAT}
           selectedRiwayah={selectedRiwayah}
@@ -557,6 +624,9 @@ export default function App() {
           isDownloaded={offlineKeys.has(currentSurahDownloadKey)}
           offlineKeys={offlineKeys}
           onUpdateProgress={handleUpdateProgress}
+          bookmarks={bookmarks}
+          onToggleBookmark={handleToggleBookmark}
+          onOpenBookmark={handleOpenBookmark}
           settings={settings}
           onUpdateSettings={updateSettings}
           t={t}

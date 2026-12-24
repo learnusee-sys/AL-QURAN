@@ -1,10 +1,10 @@
 import React from 'react';
 
 /**
- * Parses authentic api.alquran.cloud `quran-tajweed` markup like:
- * [h:1[ٱ]] or [n[ـٰ]] or [g[نّ]] or [q[قْ]]
- * into clean, league-accurate Dar Al-Ma'rifah color-coded spans
- * while preserving Arabic letter connections and stripping any stray markup.
+ * Stack-based parser for authentic api.alquran.cloud `quran-tajweed` markup:
+ * Handles both standard `[h:1468[ٱ]]`, `[n[ـٰ]]`, `[g[نّ]]`
+ * AND nested tags like `[o[ُوٓ[s[اْ]‌ۚ]` and `[o[[s[و]ٲٓاْ]`.
+ * Leaves ZERO `[` or `]` brackets or raw code tokens anywhere.
  */
 const CODE_TO_CLASS: Record<string, string> = {
   h: 'tj-ham_wasl',
@@ -27,43 +27,80 @@ const CODE_TO_CLASS: Record<string, string> = {
 };
 
 export function renderTajweedText(raw: string): React.ReactNode {
-  const nodes: React.ReactNode[] = [];
-  const regex = /\[([a-z])(?::\d+)?\[([^\]]*)\]\]/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let keyIdx = 0;
+  if (!raw) return null;
 
-  // Clean stray broken bracket prefixes only if unpaired
-  const pushPlain = (segment: string) => {
-    if (!segment) return;
-    const cleaned = segment.replace(/\[[a-z](?::\d+)?\[/g, '').replace(/\]\]/g, '');
-    if (cleaned) nodes.push(cleaned);
+  const stack: Array<{ code: string | null; children: React.ReactNode[] }> = [
+    { code: null, children: [] },
+  ];
+  let keyIdx = 0;
+  let i = 0;
+  let buf = '';
+
+  const flushBuf = () => {
+    if (!buf) return;
+    stack[stack.length - 1].children.push(buf);
+    buf = '';
   };
 
-  while ((match = regex.exec(raw)) !== null) {
-    if (match.index > lastIndex) {
-      pushPlain(raw.slice(lastIndex, match.index));
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === '[') {
+      // Match opening Tajweed tag: [x[ or [x:1234[
+      const m = /^\[([a-z])(?::\d+)?\[/.exec(raw.slice(i, i + 16));
+      if (m) {
+        flushBuf();
+        stack.push({ code: m[1], children: [] });
+        i += m[0].length;
+        continue;
+      }
+      // Stray bracket — skip safely
+      i += 1;
+      continue;
     }
-    const code = match[1];
-    const text = match[2];
-    const cls = CODE_TO_CLASS[code];
-    if (cls && text) {
-      nodes.push(
+
+    if (ch === ']') {
+      flushBuf();
+      if (stack.length > 1) {
+        const frame = stack.pop()!;
+        const cls = frame.code ? CODE_TO_CLASS[frame.code] : undefined;
+        if (frame.children.length > 0) {
+          const node = cls ? (
+            <span key={keyIdx++} className={cls}>
+              {frame.children}
+            </span>
+          ) : (
+            <React.Fragment key={keyIdx++}>{frame.children}</React.Fragment>
+          );
+          stack[stack.length - 1].children.push(node);
+        }
+      }
+      i += 1;
+      continue;
+    }
+
+    buf += ch;
+    i += 1;
+  }
+
+  flushBuf();
+
+  // Close any unclosed frames gracefully
+  while (stack.length > 1) {
+    const frame = stack.pop()!;
+    const cls = frame.code ? CODE_TO_CLASS[frame.code] : undefined;
+    if (frame.children.length > 0) {
+      const node = cls ? (
         <span key={keyIdx++} className={cls}>
-          {text}
+          {frame.children}
         </span>
+      ) : (
+        <React.Fragment key={keyIdx++}>{frame.children}</React.Fragment>
       );
-    } else if (text) {
-      nodes.push(text);
+      stack[stack.length - 1].children.push(node);
     }
-    lastIndex = regex.lastIndex;
   }
 
-  if (lastIndex < raw.length) {
-    pushPlain(raw.slice(lastIndex));
-  }
-
-  return nodes;
+  return stack[0].children;
 }
 
 export interface TajweedLegendItem {
@@ -78,38 +115,58 @@ export interface TajweedLegendItem {
 }
 
 /**
- * Organized Dar Al-Ma'rifah (مصحف التجويد) color guide with calm, print-grade harmony.
+ * Distinct, clear color per Tajweed rule.
  */
 export const TAJWEED_LEGEND: TajweedLegendItem[] = [
   {
     key: 'ghunnah',
-    labelAr: 'غنة (حركتان)',
-    labelEn: 'Ghunnah (2 beats)',
-    labelHa: 'Ghunnah (Harkoki 2)',
-    labelFr: 'Ghunnah (2 temps)',
-    example: 'إِنَّ / ثُمَّ',
-    color: '#15803d',
-    swatchClass: 'bg-[#15803d]',
+    labelAr: 'غنة',
+    labelEn: 'Ghunnah',
+    labelHa: 'Ghunnah',
+    labelFr: 'Ghunnah',
+    example: 'إِنَّ',
+    color: '#16a34a',
+    swatchClass: 'bg-[#16a34a]',
   },
   {
     key: 'ikhfa',
-    labelAr: 'إخفاء / إقلاب',
-    labelEn: 'Ikhfa & Iqlab',
-    labelHa: 'Ikhfa da Iqlab',
-    labelFr: 'Ikhfa & Iqlab',
+    labelAr: 'إخفاء',
+    labelEn: 'Ikhfa',
+    labelHa: 'Ikhfa',
+    labelFr: 'Ikhfa',
     example: 'مِن قَبْلُ',
-    color: '#0369a1',
-    swatchClass: 'bg-[#0369a1]',
+    color: '#2563eb',
+    swatchClass: 'bg-[#2563eb]',
   },
   {
-    key: 'idgham',
-    labelAr: 'إدغام',
-    labelEn: 'Idgham',
-    labelHa: 'Idgham',
-    labelFr: 'Idgham',
+    key: 'iqlab',
+    labelAr: 'إقلاب',
+    labelEn: 'Iqlab',
+    labelHa: 'Iqlab',
+    labelFr: 'Iqlab',
+    example: 'مِن بَعْدِ',
+    color: '#4f46e5',
+    swatchClass: 'bg-[#4f46e5]',
+  },
+  {
+    key: 'idgham_ghn',
+    labelAr: 'إدغام بغنة',
+    labelEn: 'Idgham (Ghunnah)',
+    labelHa: 'Idgham da Ghunnah',
+    labelFr: 'Idgham (nasal)',
+    example: 'مِن يَقُولُ',
+    color: '#9333ea',
+    swatchClass: 'bg-[#9333ea]',
+  },
+  {
+    key: 'idgham_no_ghn',
+    labelAr: 'إدغام بلا غنة',
+    labelEn: 'Idgham (no Ghunnah)',
+    labelHa: 'Idgham ba Ghunnah',
+    labelFr: 'Idgham (sans)',
     example: 'مِن رَّبِّهِم',
-    color: '#6d28d9',
-    swatchClass: 'bg-[#6d28d9]',
+    color: '#db2777',
+    swatchClass: 'bg-[#db2777]',
   },
   {
     key: 'qalqalah',
@@ -117,29 +174,39 @@ export const TAJWEED_LEGEND: TajweedLegendItem[] = [
     labelEn: 'Qalqalah',
     labelHa: 'Qalqalah',
     labelFr: 'Qalqalah',
-    example: 'قُلْ / أَحَدٌ',
-    color: '#0e7490',
-    swatchClass: 'bg-[#0e7490]',
+    example: 'أَحَدٌ',
+    color: '#0891b2',
+    swatchClass: 'bg-[#0891b2]',
   },
   {
     key: 'madd_heavy',
     labelAr: 'مد لازم / واجب',
     labelEn: 'Long Madd (4–6)',
     labelHa: 'Madd mai Tsawo',
-    labelFr: 'Madd long (4–6)',
+    labelFr: 'Madd long',
     example: 'ٱلضَّآلِّينَ',
-    color: '#b91c1c',
-    swatchClass: 'bg-[#b91c1c]',
+    color: '#dc2626',
+    swatchClass: 'bg-[#dc2626]',
   },
   {
-    key: 'madd_soft',
-    labelAr: 'مد طبيعي / جائز',
+    key: 'madd_permissible',
+    labelAr: 'مد جائز / عارض',
+    labelEn: 'Permissible Madd',
+    labelHa: 'Madd Ja’izi',
+    labelFr: 'Madd permis',
+    example: 'نَسْتَعِينُ',
+    color: '#ea580c',
+    swatchClass: 'bg-[#ea580c]',
+  },
+  {
+    key: 'madd_normal',
+    labelAr: 'مد طبيعي',
     labelEn: 'Natural Madd (2)',
     labelHa: 'Madd na Asali',
-    labelFr: 'Madd naturel (2)',
+    labelFr: 'Madd naturel',
     example: 'ٱلْعَٰلَمِينَ',
-    color: '#c2410c',
-    swatchClass: 'bg-[#c2410c]',
+    color: '#ca8a04',
+    swatchClass: 'bg-[#ca8a04]',
   },
   {
     key: 'silent',

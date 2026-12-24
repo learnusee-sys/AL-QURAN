@@ -9,7 +9,7 @@ import metaRaw from '../data/quranMeta.json';
 interface SurahListViewProps {
   onBack: () => void;
   onOpenSettings: () => void;
-  onSelectSurah: (surahNumber: number) => void;
+  onSelectSurah: (surahNumber: number, page?: number) => void;
   onQuickPlaySurah: (surahNumber: number) => void;
   t: Translations;
 }
@@ -237,11 +237,11 @@ export const SurahListView: React.FC<SurahListViewProps> = ({
         {/* PAGE TAB — Surah calligraphy ALWAYS anchored on the far right side */}
         {tab === 'page' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-2.5 sm:p-4">
-            {filteredPages.slice(0, 120).map((p) => (
+            {filteredPages.map((p) => (
               <button
                 key={p.page}
                 dir="ltr"
-                onClick={() => onSelectSurah(p.surah)}
+                onClick={() => onSelectSurah(p.surah, p.page)}
                 className="flex items-center justify-between gap-2 px-4 py-3 sm:rounded-2xl sm:border sm:border-emerald-100 hover:bg-[#f0fdf4] transition"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
